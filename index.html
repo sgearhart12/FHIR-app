@@ -96,12 +96,23 @@
           <span class="result-value" id="ldl-value">Not recorded</span>
           <span class="result-date" id="ldl-date"></span>
         </li>
+        <li>
+          <span class="result-label">Total Cholesterol</span>
+          <span class="result-value" id="total-cholesterol-value">Not recorded</span>
+          <span class="result-date" id="total-cholesterol-date"></span>
+        </li>
+        <li>
+          <span class="result-label">eGFR</span>
+          <span class="result-value" id="egfr-value">Not recorded</span>
+          <span class="result-date" id="egfr-date"></span>
+        </li>
       </ul>
     </section>
   </main>
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
+    var EGFR_CODES = ["96591-3", "78006-4", "50210-4", "96592-1", "50384-7", "98979-8", "77147-7", "62238-1", "48643-1", "50044-7", "88293-6", "98980-6", "94677-2", "102097-3", "88294-4", "48642-3"];
 
     // ready() completes sign-in and restores saved sessions. The patient read below
     // supplies identity and the authorized patient id used for the Observation search.
@@ -145,7 +156,7 @@
     // This requests only Observations for the authorized patient id and requested LOINC codes.
     // It reads the returned Bundle entries; the student should see the newest matching result in each row.
     function loadObservations(client, patientId) {
-      var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+      var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"].concat(EGFR_CODES);
       var query = "Observation?patient=" + encodeURIComponent(patientId)
         + "&code=" + encodeURIComponent(codes.join(","));
       return client.request(query).then(function (bundle) {
@@ -171,6 +182,8 @@
       renderResult("height", height);
       renderResult("hdl", hdl);
       renderResult("ldl", ldl);
+      renderTotalCholesterol(hdl, ldl);
+      renderResult("egfr", latestByCodes(observations, EGFR_CODES));
 
       var pressurePanel = latestByCode(observations, "85354-9");
       var systolic = latestByCode(observations, "8480-6");
@@ -213,14 +226,67 @@
     // This finds observations by their LOINC coding and reads their dates to choose the newest.
     // The student should see the most recent matching observation for that code.
     function latestByCode(observations, code) {
+      return latestByCodes(observations, [code]);
+    }
+
+    // This finds the newest Observation matching any supplied LOINC code.
+    // The student should see the latest eGFR result even when the server uses different codes.
+    function latestByCodes(observations, codes) {
       var matching = observations.filter(function (observation) {
         return observation.code && Array.isArray(observation.code.coding)
-          && observation.code.coding.some(function (coding) { return coding.code === code; });
+          && observation.code.coding.some(function (coding) { return codes.indexOf(coding.code) !== -1; });
       });
       matching.sort(function (left, right) {
         return dateTimestamp(observationDate(right)) - dateTimestamp(observationDate(left));
       });
       return matching[0] || null;
+    }
+
+    // This computes total cholesterol only when the newest HDL and LDL share a calendar date and units.
+    // The student should see their sum, or "Not recorded" when it cannot be calculated safely.
+    function renderTotalCholesterol(hdl, ldl) {
+      var valueNode = document.getElementById("total-cholesterol-value");
+      var dateNode = document.getElementById("total-cholesterol-date");
+      valueNode.textContent = "Not recorded";
+      dateNode.textContent = "";
+
+      var hdlDate = calendarDate(hdl);
+      var ldlDate = calendarDate(ldl);
+      if (!hdlDate || hdlDate !== ldlDate) {
+        return;
+      }
+
+      var hdlQuantity = hdl.valueQuantity;
+      var ldlQuantity = ldl.valueQuantity;
+      if (!hdlQuantity || !ldlQuantity
+        || hdlQuantity.value === undefined || hdlQuantity.value === null
+        || ldlQuantity.value === undefined || ldlQuantity.value === null) {
+        return;
+      }
+
+      var hdlUnit = hdlQuantity.code || hdlQuantity.unit || "";
+      var ldlUnit = ldlQuantity.code || ldlQuantity.unit || "";
+      if (hdlUnit !== ldlUnit) {
+        return;
+      }
+
+      var total = Number(hdlQuantity.value) + Number(ldlQuantity.value);
+      if (!Number.isFinite(total)) {
+        return;
+      }
+      valueNode.textContent = formatQuantity({
+        value: Number(total.toPrecision(12)),
+        unit: hdlQuantity.unit || hdlQuantity.code || ""
+      });
+      dateNode.textContent = "Result date: " + hdlDate;
+    }
+
+    // This extracts the YYYY-MM-DD calendar date from an Observation date or timestamp.
+    // The student should see a total only when HDL and LDL were recorded on the same date.
+    function calendarDate(observation) {
+      var date = observationDate(observation);
+      var match = /^(\\d{4}-\\d{2}-\\d{2})/.exec(date);
+      return match ? match[1] : "";
     }
 
     // This reads effectiveDateTime first and issued second from an Observation.
