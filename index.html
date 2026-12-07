@@ -285,7 +285,7 @@
     // The student should see a total only when HDL and LDL were recorded on the same date.
     function calendarDate(observation) {
       var date = observationDate(observation);
-      var match = /^(\\d{4}-\\d{2}-\\d{2})/.exec(date);
+      var match = /^(\d{4}-\d{2}-\d{2})/.exec(date);
       return match ? match[1] : "";
     }
 
