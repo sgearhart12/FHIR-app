@@ -215,9 +215,9 @@
           : "Not recorded");
       document.getElementById("blood-pressure-value").textContent = bloodPressure;
 
-      var pressureDate = observationDate(pressurePanel)
-        || observationDate(systolic)
-        || observationDate(diastolic);
+      var pressureDate = calendarDate(pressurePanel)
+        || calendarDate(systolic)
+        || calendarDate(diastolic);
       document.getElementById("blood-pressure-date").textContent = pressureDate
         ? "Result date: " + pressureDate
         : "";
@@ -312,7 +312,7 @@
     function renderResult(prefix, observation) {
       document.getElementById(prefix + "-value").textContent =
         formatQuantity(observation && observation.valueQuantity);
-      var date = observationDate(observation);
+      var date = calendarDate(observation);
       document.getElementById(prefix + "-date").textContent =
         date ? "Result date: " + date : "";
     }
