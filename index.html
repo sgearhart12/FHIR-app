@@ -74,6 +74,8 @@
         <dd id="age"></dd>
         <dt>History of diabetes</dt>
         <dd id="diabetes-history">Checking...</dd>
+        <dt>Current Smoker</dt>
+        <dd id="current-smoker">Checking...</dd>
       </dl>
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
@@ -140,6 +142,7 @@
         return client.patient.read().then(function (patient) {
           var age = showPatient(patient);
           loadDiabetesHistory(client, patient.id);
+          loadCurrentSmoker(client, patient.id);
           return loadObservations(client, patient.id, age);
         });
       })
@@ -256,6 +259,71 @@
         }
         return typeof coding.system === "string" && coding.system.indexOf(SNOMED_SYSTEM_PREFIX) === 0;
       });
+    }
+
+    // This checks smoking-status Observations for a positive response from the past 12 months.
+    function loadCurrentSmoker(client, patientId) {
+      var cutoff = new Date();
+      cutoff.setFullYear(cutoff.getFullYear() - 1);
+      var cutoffDate = [
+        cutoff.getFullYear(),
+        String(cutoff.getMonth() + 1).padStart(2, "0"),
+        String(cutoff.getDate()).padStart(2, "0")
+      ].join("-");
+      var query = "Observation?patient=" + encodeURIComponent(patientId)
+        + "&code=" + encodeURIComponent("http://loinc.org|63611-8")
+        + "&date=ge" + encodeURIComponent(cutoffDate)
+        + "&_count=100";
+      return client.request(query, { pageLimit: 0 }).then(function (response) {
+        var bundles = Array.isArray(response) ? response : [response];
+        var observations = [];
+        bundles.forEach(function (bundle) {
+          if (bundle && Array.isArray(bundle.entry)) {
+            bundle.entry.forEach(function (entry) {
+              if (entry && entry.resource) {
+                observations.push(entry.resource);
+              }
+            });
+          }
+        });
+        var recentStatus = observations.filter(function (observation) {
+          return observationHasCode(observation, "63611-8")
+            && isWithinPreviousYear(observation);
+        });
+        var responseCodes = recentStatus.map(function (observation) {
+          var value = observation.valueCodeableConcept;
+          return value && Array.isArray(value.coding)
+            ? value.coding.map(function (coding) { return coding.code; }).filter(Boolean)
+            : [];
+        }).reduce(function (allCodes, codes) {
+          return allCodes.concat(codes);
+        }, []);
+        var display = responseCodes.length === 0
+          ? "Not recorded"
+          : responseCodes.indexOf("LA33-6") !== -1 ? "Yes" : "No";
+        document.getElementById("current-smoker").textContent = display;
+      }).catch(function () {
+        document.getElementById("current-smoker").textContent = "Not available";
+      });
+    }
+
+    function observationHasCode(observation, code) {
+      return observation && observation.code && Array.isArray(observation.code.coding)
+        && observation.code.coding.some(function (coding) {
+          return coding.code === code && (!coding.system || coding.system === "http://loinc.org");
+        });
+    }
+
+    function isWithinPreviousYear(observation) {
+      var dateText = observationDate(observation);
+      var timestamp = dateText ? Date.parse(dateText) : NaN;
+      if (!Number.isFinite(timestamp)) {
+        return false;
+      }
+      var now = new Date();
+      var cutoff = new Date(now.getTime());
+      cutoff.setFullYear(cutoff.getFullYear() - 1);
+      return timestamp >= cutoff.getTime() && timestamp <= now.getTime();
     }
 
     // This requests only Observations for the authorized patient id and requested LOINC codes.
