@@ -165,7 +165,7 @@
     // This calculates age from a complete birth date for the PREVENT age-range check.
     // The app should show the validation message when the patient is outside ages 30 through 79.
     function patientAge(birthDate) {
-      if (!birthDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate)) {
+      if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
         return null;
       }
       var parts = birthDate.split("-");
