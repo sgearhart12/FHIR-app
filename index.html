@@ -156,6 +156,32 @@
       document.getElementById("gender").textContent = patient.gender || "Not recorded";
       document.getElementById("birth-date").textContent = patient.birthDate || "Not recorded";
       document.getElementById("age").textContent = formatAge(patient.birthDate);
+      var age = patientAge(patient.birthDate);
+      if (age !== null && (age < 30 || age > 79)) {
+        showError("PREVENT scores are validated for patients 30-79 years of age");
+      }
+    }
+
+    // This calculates age from a complete birth date for the PREVENT age-range check.
+    // The app should show the validation message when the patient is outside ages 30 through 79.
+    function patientAge(birthDate) {
+      if (!birthDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate)) {
+        return null;
+      }
+      var parts = birthDate.split("-");
+      var year = Number(parts[0]);
+      var month = Number(parts[1]);
+      var day = Number(parts[2]);
+      var parsed = new Date(year, month - 1, day);
+      if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) {
+        return null;
+      }
+      var today = new Date();
+      var age = today.getFullYear() - year;
+      if (today.getMonth() < month - 1 || (today.getMonth() === month - 1 && today.getDate() < day)) {
+        age -= 1;
+      }
+      return age;
     }
 
     // This requests only Observations for the authorized patient id and requested LOINC codes.
@@ -328,8 +354,8 @@
       return null;
     }
 
-    // This displays height in meters, centimeters, feet, and inches from the Observation quantity.
-    // The student should see all four units rounded to one decimal where appropriate.
+    // This displays height in meters, feet, and inches from the Observation quantity.
+    // The student should see these units rounded to one decimal where appropriate.
     function renderHeight(observation) {
       var quantity = observation && observation.valueQuantity;
       var centimeters = convertQuantity(quantity, {
@@ -347,8 +373,7 @@
       var feet = Math.floor(totalInches / 12);
       var inches = totalInches - feet * 12;
       document.getElementById("height-value").textContent =
-        (centimeters / 100).toFixed(1) + " m / " + centimeters.toFixed(1) + " cm / "
-        + feet + " ft " + inches.toFixed(1) + " in";
+        (centimeters / 100).toFixed(1) + " m / " + feet + " ft " + inches.toFixed(1) + " in";
       var date = calendarDate(observation);
       document.getElementById("height-date").textContent = date ? "Result date: " + date : "";
     }
