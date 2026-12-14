@@ -337,13 +337,15 @@
       var patientQuery = encodeURIComponent(patientId);
       var requestQuery = "MedicationRequest?patient=" + patientQuery + "&status=active&_count=100";
       var statementQuery = "MedicationStatement?patient=" + patientQuery + "&status=active&_count=100";
-      var options = {
-        pageLimit: 0,
-        resolveReferences: ["medicationReference"]
-      };
       return Promise.all([
-        client.request(requestQuery, options),
-        client.request(statementQuery, options)
+        client.request(requestQuery, {
+          pageLimit: 0,
+          resolveReferences: ["medicationReference"]
+        }),
+        client.request(statementQuery, {
+          pageLimit: 0,
+          resolveReferences: ["medicationReference"]
+        })
       ]).then(function (responses) {
         var medications = [];
         responses.forEach(function (response) {
