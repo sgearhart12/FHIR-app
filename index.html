@@ -9,39 +9,39 @@
     :root {
       color-scheme: light;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: #17212b;
-      background: #f4f7fa;
+      color: #17364a;
+      background: #edf5fa;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; line-height: 1.55; font-size: 1rem; }
-    main { width: min(100% - 2rem, 48rem); margin: 0 auto; padding: 2rem 0 3rem; }
-    h1 { margin: 0 0 1.25rem; font-size: clamp(1.8rem, 6vw, 2.4rem); line-height: 1.2; }
-    h2 { margin: 0 0 1rem; font-size: 1.35rem; }
-    section { margin-top: 1.5rem; padding: 1.25rem; background: #fff; border: 1px solid #cbd5df; border-radius: 0.65rem; }
+    body { margin: 0; line-height: 1.55; font-size: 1rem; background: #edf5fa; }
+    main { width: min(100% - 2rem, 48rem); margin: 0 auto; padding: 2.5rem 0 3rem; }
+    h1 { margin: 0 0 1.25rem; color: #174b6a; font-size: clamp(1.8rem, 6vw, 2.4rem); line-height: 1.2; }
+    h2 { margin: 0 0 1rem; color: #245d7e; font-size: 1.35rem; }
+    section { margin-top: 1.5rem; padding: 1.35rem; background: #fff; border: 1px solid #d3e3ed; border-radius: 0.9rem; box-shadow: 0 8px 24px rgba(35, 79, 108, 0.08); }
     dl { display: grid; grid-template-columns: minmax(7rem, 0.7fr) minmax(0, 1.5fr); gap: 0.65rem 1rem; margin: 0; }
-    dt { font-weight: 650; }
+    dt { color: #244d67; font-weight: 750; }
     dd { margin: 0; overflow-wrap: anywhere; }
     .results { margin: 0; padding: 0; list-style: none; }
-    .results li { display: grid; grid-template-columns: minmax(7rem, 0.8fr) minmax(0, 1.5fr); gap: 0.25rem 1rem; padding: 0.9rem 0; border-top: 1px solid #d9e1e8; }
+    .results li { display: grid; grid-template-columns: minmax(7rem, 0.8fr) minmax(0, 1.5fr); gap: 0.25rem 1rem; padding: 0.9rem 0; border-top: 1px solid #e0ebf2; }
     .results li:first-child { border-top: 0; padding-top: 0; }
-    .result-label { font-weight: 650; }
-    .result-value { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
-    .result-date { grid-column: 2; color: #405264; font-size: 0.9rem; }
+    .result-label { color: #244d67; font-weight: 750; }
+    .result-value { color: #183b52; font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+    .result-date { grid-column: 2; color: #506d80; font-size: 0.9rem; }
     .bmi-category { grid-column: 2; font-weight: 700; }
     .bmi-underweight, .bmi-overweight { color: #9a4d00; }
     .bmi-healthy { color: #176b35; }
     .bmi-obesity { color: #a32626; }
     .error { padding: 0.75rem; border-left: 0.25rem solid #a32626; background: #fff4f2; color: #601717; }
     [hidden] { display: none !important; }
-    a { color: #064f8c; }
-    a:focus-visible { outline: 3px solid #175ea8; outline-offset: 3px; }
+    a { color: #155f8b; }
+    a:focus-visible { outline: 3px solid #2381ad; outline-offset: 3px; }
     @media (max-width: 30rem) {
       main { width: min(100% - 1.25rem, 48rem); padding-top: 1.25rem; }
       section { padding: 1rem; }
       dl { grid-template-columns: 1fr; gap: 0.1rem; }
       dd { margin: 0 0 0.7rem; }
       .results li { grid-template-columns: 1fr; gap: 0.15rem; }
-      .result-date { grid-column: 1; }
+      .result-date, .bmi-category { grid-column: 1; }
     }
   </style>
 </head>
