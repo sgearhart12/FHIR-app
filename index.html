@@ -27,6 +27,10 @@
     .result-label { font-weight: 650; }
     .result-value { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
     .result-date { grid-column: 2; color: #405264; font-size: 0.9rem; }
+    .bmi-category { grid-column: 2; font-weight: 700; }
+    .bmi-underweight, .bmi-overweight { color: #9a4d00; }
+    .bmi-healthy { color: #176b35; }
+    .bmi-obesity { color: #a32626; }
     .error { padding: 0.75rem; border-left: 0.25rem solid #a32626; background: #fff4f2; color: #601717; }
     [hidden] { display: none !important; }
     a { color: #064f8c; }
@@ -89,6 +93,7 @@
         <li>
           <span class="result-label">BMI</span>
           <span class="result-value" id="bmi-value">Not recorded</span>
+          <span class="bmi-category" id="bmi-category" hidden></span>
           <span class="result-date" id="bmi-date"></span>
         </li>
         <li>
@@ -131,8 +136,8 @@
         document.getElementById("signed-out").hidden = true;
         document.getElementById("loading").hidden = false;
         return client.patient.read().then(function (patient) {
-          showPatient(patient);
-          return loadObservations(client, patient.id);
+          var age = showPatient(patient);
+          return loadObservations(client, patient.id, age);
         });
       })
       .catch(function (error) {
@@ -165,6 +170,7 @@
       if (age !== null && (age < 30 || age > 79)) {
         showError("PREVENT scores are validated for patients 30-79 years of age");
       }
+      return age;
     }
 
     // US Core represents sex assigned at birth as a valueCode extension on Patient.
@@ -211,7 +217,7 @@
 
     // This requests only Observations for the authorized patient id and requested LOINC codes.
     // It reads the returned Bundle entries; the student should see the newest matching result in each row.
-    function loadObservations(client, patientId) {
+    function loadObservations(client, patientId, age) {
       var codes = ["8302-2", "29463-7", "39156-5", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"].concat(EGFR_CODES);
       var query = "Observation?patient=" + encodeURIComponent(patientId)
         + "&code=" + encodeURIComponent(codes.join(","));
@@ -219,7 +225,7 @@
         var observations = Array.isArray(bundle.entry)
           ? bundle.entry.map(function (entry) { return entry.resource; }).filter(Boolean)
           : [];
-        showObservations(observations);
+        showObservations(observations, age);
       }).catch(function () {
         throw new Error("Observation search failed");
       });
@@ -227,7 +233,7 @@
 
     // This selects the newest resource by effectiveDateTime or issued and reads valueQuantity.
     // The student should see a number with its unit, or "Not recorded" if the value is absent.
-    function showObservations(observations) {
+    function showObservations(observations, age) {
       var anyMatching = observations.length > 0;
       document.getElementById("recent-results").hidden = false;
       document.getElementById("empty-state").hidden = anyMatching;
@@ -239,7 +245,7 @@
       var ldl = latestByCode(observations, "13457-7");
       renderHeight(height);
       renderWeight(weight);
-      renderBMI(bmi, height, weight);
+      renderBMI(bmi, height, weight, age);
       renderResult("hdl", hdl);
       renderResult("ldl", ldl);
       renderTotalCholesterol(hdl, ldl);
@@ -407,11 +413,19 @@
 
     // This uses the latest LOINC BMI result when present, otherwise calculates BMI from height and weight.
     // The student should see kg/m² rounded to one decimal and a date only when both source results share one.
-    function renderBMI(observation, heightObservation, weightObservation) {
+    function renderBMI(observation, heightObservation, weightObservation, age) {
+      var valueNode = document.getElementById("bmi-value");
+      var dateNode = document.getElementById("bmi-date");
+      var categoryNode = document.getElementById("bmi-category");
+      categoryNode.hidden = true;
+      categoryNode.textContent = "";
+      categoryNode.className = "bmi-category";
+
       var quantity = observation && observation.valueQuantity;
       var bmiValue = quantity && Number(quantity.value);
       if (quantity && quantity.value !== undefined && quantity.value !== null && Number.isFinite(bmiValue)) {
         renderResult("bmi", observation);
+        renderBMICategory(bmiValue, age);
         return;
       }
 
@@ -429,20 +443,55 @@
         lb: 0.45359237, lbs: 0.45359237, pound: 0.45359237, pounds: 0.45359237, "[lb_av]": 0.45359237,
         oz: 0.028349523125, ounce: 0.028349523125, ounces: 0.028349523125, "[oz_av]": 0.028349523125
       });
-      var valueNode = document.getElementById("bmi-value");
-      var dateNode = document.getElementById("bmi-date");
       if (heightMeters === null || heightMeters <= 0 || weightKilograms === null || weightKilograms <= 0) {
         valueNode.textContent = "Not recorded";
         dateNode.textContent = "";
         return;
       }
 
-      valueNode.textContent = (weightKilograms / (heightMeters * heightMeters)).toFixed(1) + " kg/m²";
+      bmiValue = weightKilograms / (heightMeters * heightMeters);
+      valueNode.textContent = bmiValue.toFixed(1) + " kg/m²";
+      renderBMICategory(bmiValue, age);
       var heightDate = calendarDate(heightObservation);
       var weightDate = calendarDate(weightObservation);
       dateNode.textContent = heightDate && heightDate === weightDate
         ? "Result date: " + heightDate
         : "Calculated from latest height and weight";
+    }
+
+    // This classifies BMI only for patients whose age is known to be 20 or older.
+    function renderBMICategory(bmi, age) {
+      var node = document.getElementById("bmi-category");
+      if (age === null || age < 20 || !Number.isFinite(bmi) || bmi <= 0) {
+        node.hidden = true;
+        return;
+      }
+
+      var category;
+      var colorClass;
+      if (bmi < 18.5) {
+        category = "Underweight";
+        colorClass = "bmi-underweight";
+      } else if (bmi < 25) {
+        category = "Healthy weight";
+        colorClass = "bmi-healthy";
+      } else if (bmi < 30) {
+        category = "Overweight";
+        colorClass = "bmi-overweight";
+      } else if (bmi < 35) {
+        category = "Class 1 obesity";
+        colorClass = "bmi-obesity";
+      } else if (bmi < 40) {
+        category = "Class 2 obesity";
+        colorClass = "bmi-obesity";
+      } else {
+        category = "Class 3 obesity";
+        colorClass = "bmi-obesity";
+      }
+
+      node.textContent = category;
+      node.className = "bmi-category " + colorClass;
+      node.hidden = false;
     }
 
     // This displays weight in kilograms and pounds from the Observation quantity.
