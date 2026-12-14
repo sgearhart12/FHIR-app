@@ -62,8 +62,8 @@
       <dl>
         <dt>Name</dt>
         <dd id="name"></dd>
-        <dt>Gender</dt>
-        <dd id="gender"></dd>
+        <dt>Sex assigned at birth</dt>
+        <dd id="sex-at-birth"></dd>
         <dt>Birth date</dt>
         <dd id="birth-date"></dd>
         <dt>Age</dt>
@@ -148,18 +148,31 @@
       location.href = "./";
     });
 
-    // This displays name, gender, birth date, and age from the Patient fields.
+    // This displays the patient's sex assigned at birth from the US Core Patient extension.
     // The student should see the signed-in patient's identity before results.
     function showPatient(patient) {
       document.getElementById("record").hidden = false;
       document.getElementById("name").textContent = formatName(patient);
-      document.getElementById("gender").textContent = patient.gender || "Not recorded";
+      document.getElementById("sex-at-birth").textContent = formatBirthSex(patient);
       document.getElementById("birth-date").textContent = patient.birthDate || "Not recorded";
       document.getElementById("age").textContent = formatAge(patient.birthDate);
       var age = patientAge(patient.birthDate);
       if (age !== null && (age < 30 || age > 79)) {
         showError("PREVENT scores are validated for patients 30-79 years of age");
       }
+    }
+
+    // US Core represents sex assigned at birth as a valueCode extension on Patient.
+    function formatBirthSex(patient) {
+      var extensions = Array.isArray(patient.extension) ? patient.extension : [];
+      var birthSex = extensions.find(function (extension) {
+        return extension.url === "http://hl7.org/fhir/us/core/StructureDefinition/us-core-birthsex";
+      });
+      var value = birthSex && birthSex.valueCode;
+      if (!value) {
+        return "Not recorded";
+      }
+      return value.charAt(0).toUpperCase() + value.slice(1);
     }
 
     // This calculates age from a complete birth date for the PREVENT age-range check.
