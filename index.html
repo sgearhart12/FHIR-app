@@ -82,6 +82,11 @@
           <span class="result-date" id="height-date"></span>
         </li>
         <li>
+          <span class="result-label">Weight</span>
+          <span class="result-value" id="weight-value">Not recorded</span>
+          <span class="result-date" id="weight-date"></span>
+        </li>
+        <li>
           <span class="result-label">Blood pressure</span>
           <span class="result-value" id="blood-pressure-value">Not recorded</span>
           <span class="result-date" id="blood-pressure-date"></span>
@@ -156,7 +161,7 @@
     // This requests only Observations for the authorized patient id and requested LOINC codes.
     // It reads the returned Bundle entries; the student should see the newest matching result in each row.
     function loadObservations(client, patientId) {
-      var codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"].concat(EGFR_CODES);
+      var codes = ["8302-2", "29463-7", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"].concat(EGFR_CODES);
       var query = "Observation?patient=" + encodeURIComponent(patientId)
         + "&code=" + encodeURIComponent(codes.join(","));
       return client.request(query).then(function (bundle) {
@@ -177,9 +182,11 @@
       document.getElementById("empty-state").hidden = anyMatching;
 
       var height = latestByCode(observations, "8302-2");
+      var weight = latestByCode(observations, "29463-7");
       var hdl = latestByCode(observations, "2085-9");
       var ldl = latestByCode(observations, "13457-7");
-      renderResult("height", height);
+      renderHeight(height);
+      renderWeight(weight);
       renderResult("hdl", hdl);
       renderResult("ldl", ldl);
       renderTotalCholesterol(hdl, ldl);
@@ -298,13 +305,85 @@
       return observation.effectiveDateTime || observation.issued || "";
     }
 
-    // This reads value and unit from valueQuantity.
-    // The student should see the numeric result and its unit together, or "Not recorded".
+    // This converts a Quantity into the requested base unit when its unit is recognized.
+    // The student should see a numeric base-unit value, or null when it cannot be converted.
+    function convertQuantity(quantity, factors) {
+      if (!quantity || quantity.value === undefined || quantity.value === null) {
+        return null;
+      }
+      var value = Number(quantity.value);
+      if (!Number.isFinite(value)) {
+        return null;
+      }
+      var units = [quantity.code, quantity.unit];
+      for (var index = 0; index < units.length; index += 1) {
+        if (!units[index]) {
+          continue;
+        }
+        var unit = String(units[index]).trim().toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(factors, unit)) {
+          return value * factors[unit];
+        }
+      }
+      return null;
+    }
+
+    // This displays height in meters, centimeters, feet, and inches from the Observation quantity.
+    // The student should see all four units rounded to one decimal where appropriate.
+    function renderHeight(observation) {
+      var quantity = observation && observation.valueQuantity;
+      var centimeters = convertQuantity(quantity, {
+        cm: 1, centimeter: 1, centimeters: 1,
+        m: 100, meter: 100, meters: 100,
+        mm: 0.1, millimeter: 0.1, millimeters: 0.1,
+        in: 2.54, inch: 2.54, inches: 2.54, "[in_i]": 2.54,
+        ft: 30.48, foot: 30.48, feet: 30.48, "[ft_i]": 30.48
+      });
+      if (centimeters === null || centimeters <= 0) {
+        renderResult("height", observation);
+        return;
+      }
+      var totalInches = centimeters / 2.54;
+      var feet = Math.floor(totalInches / 12);
+      var inches = totalInches - feet * 12;
+      document.getElementById("height-value").textContent =
+        (centimeters / 100).toFixed(1) + " m / " + centimeters.toFixed(1) + " cm / "
+        + feet + " ft " + inches.toFixed(1) + " in";
+      var date = calendarDate(observation);
+      document.getElementById("height-date").textContent = date ? "Result date: " + date : "";
+    }
+
+    // This displays weight in kilograms and pounds from the Observation quantity.
+    // The student should see both units rounded to one decimal place.
+    function renderWeight(observation) {
+      var quantity = observation && observation.valueQuantity;
+      var kilograms = convertQuantity(quantity, {
+        kg: 1, kilogram: 1, kilograms: 1,
+        g: 0.001, gram: 0.001, grams: 0.001,
+        mg: 0.000001,
+        lb: 0.45359237, lbs: 0.45359237, pound: 0.45359237, pounds: 0.45359237, "[lb_av]": 0.45359237,
+        oz: 0.028349523125, ounce: 0.028349523125, ounces: 0.028349523125, "[oz_av]": 0.028349523125
+      });
+      if (kilograms === null || kilograms < 0) {
+        renderResult("weight", observation);
+        return;
+      }
+      document.getElementById("weight-value").textContent =
+        kilograms.toFixed(1) + " kg / " + (kilograms * 2.20462262185).toFixed(1) + " lbs";
+      var date = calendarDate(observation);
+      document.getElementById("weight-date").textContent = date ? "Result date: " + date : "";
+    }
+
+    // This reads a value and unit from valueQuantity, rounding numeric lab values to one decimal place.
+    // The student should see the rounded number with its unit, or "Not recorded" when absent.
     function formatQuantity(quantity) {
       if (!quantity || quantity.value === undefined || quantity.value === null) {
         return "Not recorded";
       }
-      return String(quantity.value) + (quantity.unit ? " " + quantity.unit : "");
+      var numericValue = Number(quantity.value);
+      var valueText = Number.isFinite(numericValue) ? numericValue.toFixed(1) : String(quantity.value);
+      var unit = quantity.unit || quantity.code || "";
+      return valueText + (unit ? " " + unit : "");
     }
 
     // This fills a result row from its Observation's valueQuantity and date.
