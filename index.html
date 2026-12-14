@@ -76,6 +76,8 @@
         <dd id="diabetes-history">Checking...</dd>
         <dt>Current smoker</dt>
         <dd id="current-smoker">Checking...</dd>
+        <dt>Lipid-lowering therapy</dt>
+        <dd id="lipid-lowering-therapy">Checking...</dd>
       </dl>
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
@@ -143,6 +145,7 @@
           var age = showPatient(patient);
           loadDiabetesHistory(client, patient.id);
           loadCurrentSmoker(client, patient.id);
+          loadLipidLoweringTherapy(client, patient.id);
           return loadObservations(client, patient.id, age);
         });
       })
@@ -324,6 +327,60 @@
       var cutoff = new Date(now.getTime());
       cutoff.setFullYear(cutoff.getFullYear() - 1);
       return timestamp >= cutoff.getTime() && timestamp <= now.getTime();
+    }
+
+    var LIPID_LOWERING_RXNORM_CODES = new Set("1422096 1422099 200345 2167565 2167569 2535745 2535749 259255 404011 404013 476351 597984 597990 597993 617311 859419 859751 1790679 197903 197904 310404 310405 312962 314231 433849 476345 904458 904467 1422093 1944264 197905 198211 2001262 2001266 2167557 2167573 2535747 2535750 2689112 2689121 2689125 312961 359731 359732 360507 476349 476350 597967 597971 597974 597977 597980 597987 617310 617312 859424 859747 861643 861648 861652 904475 904481".split(/\s+/));
+    var RXNORM_SYSTEM = "http://www.nlm.nih.gov/research/umls/rxnorm";
+
+    // This checks active requests and medication statements for the supplied RxNorm codes.
+    function loadLipidLoweringTherapy(client, patientId) {
+      var patientQuery = encodeURIComponent(patientId);
+      var requestQuery = "MedicationRequest?patient=" + patientQuery + "&status=active&_count=100";
+      var statementQuery = "MedicationStatement?patient=" + patientQuery + "&status=active&_count=100";
+      var options = {
+        pageLimit: 0,
+        resolveReferences: ["medicationReference"]
+      };
+      return Promise.all([
+        client.request(requestQuery, options),
+        client.request(statementQuery, options)
+      ]).then(function (responses) {
+        var medications = [];
+        responses.forEach(function (response) {
+          var bundles = Array.isArray(response) ? response : [response];
+          bundles.forEach(function (bundle) {
+            var entries = bundle && Array.isArray(bundle.entry) ? bundle.entry : [];
+            entries.forEach(function (entry) {
+              if (entry && entry.resource) {
+                medications.push(entry.resource);
+              }
+            });
+          });
+        });
+        var found = medications.some(function (medication) {
+          return medication.status === "active" && hasLipidLoweringCode(medication);
+        });
+        document.getElementById("lipid-lowering-therapy").textContent = found ? "Yes" : "No";
+      }).catch(function () {
+        document.getElementById("lipid-lowering-therapy").textContent = "Not available";
+      });
+    }
+
+    function hasLipidLoweringCode(medicationRecord) {
+      var medication = medicationRecord.medicationCodeableConcept || medicationRecord.medicationReference;
+      if (!medication) {
+        return false;
+      }
+      if (medication.resourceType === "Medication") {
+        medication = medication.code;
+      } else if (medication.resource && medication.resource.resourceType === "Medication") {
+        medication = medication.resource.code;
+      }
+      var codings = medication && Array.isArray(medication.coding) ? medication.coding : [];
+      return codings.some(function (coding) {
+        return coding && LIPID_LOWERING_RXNORM_CODES.has(String(coding.code))
+          && (!coding.system || coding.system === RXNORM_SYSTEM);
+      });
     }
 
     // This requests only Observations for the authorized patient id and requested LOINC codes.
