@@ -70,6 +70,8 @@
         <dd id="sex-at-birth"></dd>
         <dt>Birth date</dt>
         <dd id="birth-date"></dd>
+        <dt>ZIP code</dt>
+        <dd id="postal-code"></dd>
         <dt>Age</dt>
         <dd id="age"></dd>
         <dt>History of diabetes</dt>
@@ -176,12 +178,24 @@
       document.getElementById("name").textContent = formatName(patient);
       document.getElementById("sex-at-birth").textContent = formatBirthSex(patient);
       document.getElementById("birth-date").textContent = patient.birthDate || "Not recorded";
+      document.getElementById("postal-code").textContent = formatPostalCode(patient);
       document.getElementById("age").textContent = formatAge(patient.birthDate);
       var age = patientAge(patient.birthDate);
       if (age !== null && (age < 30 || age > 79)) {
         showError("PREVENT scores are validated for patients 30-79 years of age");
       }
       return age;
+    }
+
+    // This displays only the postalCode field from the patient's address.
+    function formatPostalCode(patient) {
+      var addresses = Array.isArray(patient.address) ? patient.address : [];
+      var address = addresses.filter(function (item) {
+        return item && item.use === "home" && item.postalCode;
+      })[0] || addresses.filter(function (item) {
+        return item && item.postalCode;
+      })[0];
+      return address && address.postalCode ? address.postalCode : "Not recorded";
     }
 
     // US Core represents sex assigned at birth as a valueCode extension on Patient.
