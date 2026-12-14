@@ -87,6 +87,11 @@
           <span class="result-date" id="weight-date"></span>
         </li>
         <li>
+          <span class="result-label">BMI</span>
+          <span class="result-value" id="bmi-value">Not recorded</span>
+          <span class="result-date" id="bmi-date"></span>
+        </li>
+        <li>
           <span class="result-label">Blood pressure</span>
           <span class="result-value" id="blood-pressure-value">Not recorded</span>
           <span class="result-date" id="blood-pressure-date"></span>
@@ -207,7 +212,7 @@
     // This requests only Observations for the authorized patient id and requested LOINC codes.
     // It reads the returned Bundle entries; the student should see the newest matching result in each row.
     function loadObservations(client, patientId) {
-      var codes = ["8302-2", "29463-7", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"].concat(EGFR_CODES);
+      var codes = ["8302-2", "29463-7", "39156-5", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"].concat(EGFR_CODES);
       var query = "Observation?patient=" + encodeURIComponent(patientId)
         + "&code=" + encodeURIComponent(codes.join(","));
       return client.request(query).then(function (bundle) {
@@ -229,10 +234,12 @@
 
       var height = latestByCode(observations, "8302-2");
       var weight = latestByCode(observations, "29463-7");
+      var bmi = latestByCode(observations, "39156-5");
       var hdl = latestByCode(observations, "2085-9");
       var ldl = latestByCode(observations, "13457-7");
       renderHeight(height);
       renderWeight(weight);
+      renderBMI(bmi, height, weight);
       renderResult("hdl", hdl);
       renderResult("ldl", ldl);
       renderTotalCholesterol(hdl, ldl);
@@ -396,6 +403,46 @@
         (centimeters / 100).toFixed(1) + " m / " + feet + " ft " + inches.toFixed(1) + " in";
       var date = calendarDate(observation);
       document.getElementById("height-date").textContent = date ? "Result date: " + date : "";
+    }
+
+    // This uses the latest LOINC BMI result when present, otherwise calculates BMI from height and weight.
+    // The student should see kg/m² rounded to one decimal and a date only when both source results share one.
+    function renderBMI(observation, heightObservation, weightObservation) {
+      var quantity = observation && observation.valueQuantity;
+      var bmiValue = quantity && Number(quantity.value);
+      if (quantity && quantity.value !== undefined && quantity.value !== null && Number.isFinite(bmiValue)) {
+        renderResult("bmi", observation);
+        return;
+      }
+
+      var heightMeters = convertQuantity(heightObservation && heightObservation.valueQuantity, {
+        cm: 0.01, centimeter: 0.01, centimeters: 0.01,
+        m: 1, meter: 1, meters: 1,
+        mm: 0.001, millimeter: 0.001, millimeters: 0.001,
+        in: 0.0254, inch: 0.0254, inches: 0.0254, "[in_i]": 0.0254,
+        ft: 0.3048, foot: 0.3048, feet: 0.3048, "[ft_i]": 0.3048
+      });
+      var weightKilograms = convertQuantity(weightObservation && weightObservation.valueQuantity, {
+        kg: 1, kilogram: 1, kilograms: 1,
+        g: 0.001, gram: 0.001, grams: 0.001,
+        mg: 0.000001,
+        lb: 0.45359237, lbs: 0.45359237, pound: 0.45359237, pounds: 0.45359237, "[lb_av]": 0.45359237,
+        oz: 0.028349523125, ounce: 0.028349523125, ounces: 0.028349523125, "[oz_av]": 0.028349523125
+      });
+      var valueNode = document.getElementById("bmi-value");
+      var dateNode = document.getElementById("bmi-date");
+      if (heightMeters === null || heightMeters <= 0 || weightKilograms === null || weightKilograms <= 0) {
+        valueNode.textContent = "Not recorded";
+        dateNode.textContent = "";
+        return;
+      }
+
+      valueNode.textContent = (weightKilograms / (heightMeters * heightMeters)).toFixed(1) + " kg/m²";
+      var heightDate = calendarDate(heightObservation);
+      var weightDate = calendarDate(weightObservation);
+      dateNode.textContent = heightDate && heightDate === weightDate
+        ? "Result date: " + heightDate
+        : "Calculated from latest height and weight";
     }
 
     // This displays weight in kilograms and pounds from the Observation quantity.
