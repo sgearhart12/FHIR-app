@@ -14,13 +14,16 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; line-height: 1.55; font-size: 1rem; background: #edf5fa; }
-    main { width: min(100% - 2rem, 48rem); margin: 0 auto; padding: 2.5rem 0 3rem; }
+    main { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 2.5rem 0 3rem; }
     h1 { margin: 0 0 1.25rem; color: #174b6a; font-size: clamp(1.8rem, 6vw, 2.4rem); line-height: 1.2; }
     h2 { margin: 0 0 1rem; color: #245d7e; font-size: 1.35rem; }
     section { margin-top: 1.5rem; padding: 1.35rem; background: #fff; border: 1px solid #d3e3ed; border-radius: 0.9rem; box-shadow: 0 8px 24px rgba(35, 79, 108, 0.08); }
     dl { display: grid; grid-template-columns: minmax(7rem, 0.7fr) minmax(0, 1.5fr); gap: 0.65rem 1rem; margin: 0; }
     dt { color: #244d67; font-weight: 750; }
     dd { margin: 0; overflow-wrap: anywhere; }
+    .dashboard { display: grid; grid-template-columns: minmax(16rem, 0.9fr) minmax(0, 1.5fr); gap: 1.5rem; align-items: start; margin-top: 1.5rem; }
+    .dashboard section { margin-top: 0; }
+    .result-range { grid-column: 2; color: #506d80; font-size: 0.9rem; }
     .results { margin: 0; padding: 0; list-style: none; }
     .results li { display: grid; grid-template-columns: minmax(7rem, 0.8fr) minmax(0, 1.5fr); gap: 0.25rem 1rem; padding: 0.9rem 0; border-top: 1px solid #e0ebf2; }
     .results li:first-child { border-top: 0; padding-top: 0; }
@@ -35,13 +38,16 @@
     [hidden] { display: none !important; }
     a { color: #155f8b; }
     a:focus-visible { outline: 3px solid #2381ad; outline-offset: 3px; }
+    @media (max-width: 48rem) {
+      .dashboard { grid-template-columns: 1fr; }
+    }
     @media (max-width: 30rem) {
       main { width: min(100% - 1.25rem, 48rem); padding-top: 1.25rem; }
       section { padding: 1rem; }
       dl { grid-template-columns: 1fr; gap: 0.1rem; }
       dd { margin: 0 0 0.7rem; }
       .results li { grid-template-columns: 1fr; gap: 0.15rem; }
-      .result-date, .bmi-category { grid-column: 1; }
+      .result-date, .bmi-category, .result-range { grid-column: 1; }
     }
   </style>
 </head>
@@ -61,6 +67,7 @@
     <p id="loading" role="status" hidden>Loading your patient record and recent results…</p>
     <p id="error" class="error" role="alert" hidden></p>
 
+    <div class="dashboard">
     <section id="record" aria-labelledby="patient-heading" hidden>
       <h2 id="patient-heading">Patient</h2>
       <dl>
@@ -110,29 +117,36 @@
           <span class="result-label">Blood pressure</span>
           <span class="result-value" id="blood-pressure-value">Not recorded</span>
           <span class="result-date" id="blood-pressure-date"></span>
+          <span class="result-range">Ideal range: &lt;130/80 mmHg</span>
         </li>
         <li>
           <span class="result-label">HDL</span>
           <span class="result-value" id="hdl-value">Not recorded</span>
           <span class="result-date" id="hdl-date"></span>
+          <span class="result-range">Ideal range: &gt;40 mg/dL for males, &gt;50 mg/dL for females</span>
         </li>
         <li>
           <span class="result-label">LDL</span>
           <span class="result-value" id="ldl-value">Not recorded</span>
           <span class="result-date" id="ldl-date"></span>
+          <span class="result-range">Ideal range: &lt;100 mg/dL</span>
         </li>
         <li>
           <span class="result-label">Total cholesterol</span>
           <span class="result-value" id="total-cholesterol-value">Not recorded</span>
           <span class="result-date" id="total-cholesterol-date"></span>
+          <span class="result-range">Ideal range: &lt;200 mg/dL</span>
         </li>
         <li>
           <span class="result-label">eGFR</span>
           <span class="result-value" id="egfr-value">Not recorded</span>
           <span class="result-date" id="egfr-date"></span>
+          <span class="result-range">Ideal range: &gt;90 mL/min/1.73 m²</span>
         </li>
       </ul>
     </section>
+
+    </div>
 
     <section id="prevent-score-result" aria-labelledby="prevent-score-heading">
       <h2 id="prevent-score-heading">PREVENT score result</h2>
