@@ -61,6 +61,10 @@
       .results li { grid-template-columns: 1fr; gap: 0.15rem; }
       .result-date, .bmi-category, .result-range { grid-column: 1; }
     }
+    .app-disclaimer { width: min(100% - 2rem, 72rem); margin: 0 auto 2rem; padding: 1.25rem; border-top: 1px solid #a9c5d6; color: #244d67; font-size: .9rem; }
+    .app-disclaimer h2 { font-size: 1.15rem; }
+    .app-disclaimer li { margin-bottom: .6rem; }
+    .app-disclaimer a { overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
@@ -189,6 +193,15 @@
       <p>Risk calculation should inform shared decision-making conversations between patients and clinicians that also integrate risk enhancers (listed below), and consider potential additional testing (e.g., coronary artery calcium, biomarkers, echocardiography) when uncertainty remains in treatment decisions.</p>
     </section>
   </main>
+  <footer class="app-disclaimer" aria-labelledby="disclaimer-heading">
+    <h2 id="disclaimer-heading">PREVENT™ attribution and references</h2>
+    <p>The PREVENT™ equations were developed by select members of the American Heart Association Cardiovascular-Kidney-Metabolic Scientific Advisory Group. The risk equations were derived and validated in a large, diverse sample of over 6 million individuals.</p>
+    <p>The information provided herein is based in part on PREVENT™, which is the American Heart Association’s (AHA) online risk calculator for primary prevention patients. The use of the AHA’s material is limited to certain aspects of PREVENT™.</p>
+    <ol>
+      <li>Khan SS, Matsushita K, Sang Y, et al. Development and Validation of the American Heart Association’s PREVENT Equations. <i>Circulation</i>. 2024, 149(6), 430–449. <a href="https://doi.org/10.1161/CIRCULATIONAHA.123.067626">DOI 10.1161/CIRCULATIONAHA.123.067626</a>.</li>
+      <li>Khan SS, Coresh J, Pencina MJ, et al. Novel Prediction Equations for Absolute Risk Assessment of Total Cardiovascular Disease Incorporating Cardiovascular-Kidney-Metabolic Health: A Scientific Statement From the American Heart Association. <i>Circulation</i>. 2023, 148(24), 1982–2004. <a href="https://doi.org/10.1161/CIR.0000000000001191">DOI 10.1161/CIR.0000000000001191</a>.</li>
+    </ol>
+  </footer>
   <script src="./prevent.js"></script>
   <script>
     var preventAge = null;
