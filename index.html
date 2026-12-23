@@ -162,6 +162,7 @@
       <h2 id="prevent-score-heading">PREVENT score result</h2>
       <p>The PREVENT equations estimate absolute 10-year risk for total cardiovascular disease (PREVENT-CVD), atherosclerotic cardiovascular disease (PREVENT-ASCVD) and heart failure (PREVENT-HF) for adults aged 30–79 years, and 30-year risk for the same outcomes among adults aged 30–59 years. Specific recommendations for how to interpret the PREVENT equations results for prevention related to cardiovascular-kidney-metabolic (CKM) syndrome, dyslipidemia, and hypertension from each guideline are provided below. In addition to absolute risk estimates, the calculator provides complementary risk communication information, including PREVENT-Age and age- and sex-specific 30-year risk percentiles, to help contextualize predicted risk and support clinician–patient discussions (see below).</p>
       <div id="prevent-calculator" hidden>
+        <!-- The provider reviews the displayed information before calculating scores. -->
         <h3>10-year risk estimates</h3>
         <p>Review the patient information above before calculating the scores. PREVENT uses cigarette use within the past 30 days and current statin use. Scores are unavailable when required information is missing.</p>
         <form id="prevent-review" class="prevent-form">
@@ -175,6 +176,7 @@
           <div><strong>ASCVD</strong><span id="prevent-ascvd">Awaiting review</span></div>
           <div><strong>Heart failure</strong><span id="prevent-hf">Awaiting review</span></div>
         </div>
+        <!-- This code opens general guidance and contains no patient results. -->
         <section id="patient-qr" class="patient-qr" hidden aria-labelledby="patient-qr-heading">
           <h3 id="patient-qr-heading">Patient guidance</h3>
           <p>Scan to open general heart-healthy eating and physical activity guidance.</p>
@@ -235,6 +237,7 @@
 
     // This displays the patient's sex assigned at birth from the US Core Patient extension.
     // The student should see the signed-in patient's identity before results.
+    // Walkthrough: Populate the patient heading and identity fields from the Patient resource.
     function showPatient(patient) {
       document.getElementById("record").hidden = false;
       document.getElementById("name").textContent = formatName(patient);
@@ -261,6 +264,7 @@
     }
 
     // US Core represents sex assigned at birth as a valueCode extension on Patient.
+    // Walkthrough: Read the US Core birth-sex extension used for the model's sex input.
     function formatBirthSex(patient) {
       var extensions = Array.isArray(patient.extension) ? patient.extension : [];
       var birthSex = extensions.find(function (extension) {
@@ -311,6 +315,7 @@
     ];
 
     // This checks every available Condition page for the listed diabetes diagnosis codes.
+    // Walkthrough: Check Condition resources for the diabetes codes configured in this app.
     function loadDiabetesHistory(client, patientId) {
       var query = "Condition?patient=" + encodeURIComponent(patientId) + "&_count=200";
       return client.request(query, { pageLimit: 0 }).then(function (response) {
@@ -343,6 +348,7 @@
     }
 
     // This checks smoking-status Observations for a positive response from the past 12 months.
+    // Walkthrough: Display the recorded smoking response and separately select a recent response for PREVENT.
     function loadCurrentSmoker(client, patientId) {
       var cutoff = new Date();
       cutoff.setFullYear(cutoff.getFullYear() - 1);
@@ -437,6 +443,7 @@
     var RXNORM_SYSTEM = "http://www.nlm.nih.gov/research/umls/rxnorm";
 
     // This checks active medication requests and statements for both medication categories.
+    // Walkthrough: Compare active medication records with the configured medication code lists.
     function loadMedicationTherapies(client, patientId) {
       var patientQuery = encodeURIComponent(patientId);
       var requestQuery = "MedicationRequest?patient=" + patientQuery + "&status=active&_count=100";
@@ -521,6 +528,7 @@
 
     // This requests only Observations for the authorized patient id and requested LOINC codes.
     // It reads the returned Bundle entries; the student should see the newest matching result in each row.
+    // Walkthrough: Fetch the Observation types used for the measurements shown below.
     function loadObservations(client, patientId, age, birthSex) {
       var codes = ["2093-3", "8302-2", "29463-7", "39156-5", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"].concat(EGFR_CODES);
       var query = "Observation?patient=" + encodeURIComponent(patientId)
@@ -540,6 +548,7 @@
 
     // This selects the newest resource by effectiveDateTime or issued and reads valueQuantity.
     // The student should see a number with its unit, or "Not recorded" if the value is absent.
+    // Walkthrough: Choose recent results and send each measurement to its display function.
     function showObservations(observations, age, birthSex) {
       var anyMatching = observations.length > 0;
       document.getElementById("recent-results").hidden = false;
@@ -631,6 +640,7 @@
     }
 
     // Use finalized, dated measurements for the base PREVENT equations.
+    // Walkthrough: Convert supported units into the numeric inputs used by the PREVENT equations.
     function readPreventMeasurements(observations) {
       var valid = observations.filter(function (o) {
         return o && ["final", "amended", "corrected"].indexOf(o.status) !== -1
@@ -670,6 +680,7 @@
       };
     }
 
+    // Walkthrough: Collect the recorded clinical flags before the provider reviews the page.
     function initializePreventReview(birthSex) {
       function recordedBoolean(id) {
         var value = document.getElementById(id).textContent;
@@ -690,6 +701,7 @@
       document.getElementById("patient-qr-note").textContent = "";
     }
 
+    // Walkthrough: Create a QR code pointing to the general patient guidance page.
     function showPatientGuidance() {
       var generation = ++qrGeneration;
       var target = new URL("./patient-guidance.html", window.location.href);
@@ -756,6 +768,7 @@
 
     // This computes total cholesterol only when the newest HDL and LDL share a calendar date and units.
     // The student should see their sum, or "Not recorded" when it cannot be calculated safely.
+    // Walkthrough: Prefer a recorded total; the fallback adds HDL and LDL only when their dates match.
     function renderTotalCholesterol(hdl, ldl, totalObservation) {
       if (totalObservation && totalObservation.valueQuantity) {
         renderResult("total-cholesterol", totalObservation);
@@ -914,6 +927,7 @@
     }
 
     // This classifies BMI only for patients whose age is known to be 20 or older.
+    // Walkthrough: Apply adult BMI categories and colors only when age and BMI are available.
     function renderBMICategory(bmi, age) {
       var node = document.getElementById("bmi-category");
       if (age === null || age < 20 || !Number.isFinite(bmi) || bmi <= 0) {
@@ -982,6 +996,7 @@
     }
 
     // Only compare quantities with recognized units and exact numeric values.
+    // Walkthrough: Accept a numeric quantity only when its unit has a supported conversion.
     function rangeQuantity(quantity, factors) {
       if (!quantity || quantity.comparator || quantity.value === null || quantity.value === undefined
         || String(quantity.value).trim() === "") {
@@ -1014,6 +1029,7 @@
 
     // This fills a result row from its Observation's valueQuantity and date.
     // The student should see the result and, when present, its date.
+    // Walkthrough: Display a measurement and its calendar date without the time.
     function renderResult(prefix, observation) {
       document.getElementById(prefix + "-value").textContent =
         formatQuantity(observation && observation.valueQuantity);
