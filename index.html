@@ -32,9 +32,9 @@
     .result-date { grid-column: 2; color: #506d80; font-size: 0.9rem; }
     .bmi-category { grid-column: 2; font-weight: 700; }
     .bmi-underweight, .bmi-overweight { color: #9a4d00; }
-    .bmi-healthy { color: #176b35; }
+    .bmi-healthy { color: #21883c; }
     .bmi-obesity { color: #a32626; }
-    .result-value.range-in { color: #176b35; }
+    .result-value.range-in { color: #21883c; }
     .result-value.range-out { color: #9a4d00; }
     .error { padding: 0.75rem; border-left: 0.25rem solid #a32626; background: #fff4f2; color: #601717; }
     [hidden] { display: none !important; }
@@ -55,7 +55,7 @@
 </head>
 <body>
   <main>
-    <h1>Patient record</h1>
+    <h1 id="name">Patient record</h1>
 
     <section id="signed-out" aria-labelledby="signed-out-heading">
       <h2 id="signed-out-heading">Sign in to your record</h2>
@@ -73,8 +73,6 @@
     <section id="record" aria-labelledby="patient-heading" hidden>
       <h2 id="patient-heading">Patient</h2>
       <dl>
-        <dt>Name</dt>
-        <dd id="name"></dd>
         <dt>Sex assigned at birth</dt>
         <dd id="sex-at-birth"></dd>
         <dt>Birth date</dt>
