@@ -1,36 +1,62 @@
-# SMART Patient App
+# PREVENT Patient Review App
 
-A patient-facing SMART on FHIR app for GitHub Pages. The patient opens the app, signs in against the SMART Health IT R4 sandbox, and the app reads their Patient resource.
+A browser-based clinical demonstration that brings FHIR patient information together for cardiovascular risk review. Providers can review the displayed record, confirm that the information and primary-prevention context are appropriate, and calculate 10-year PREVENT estimates.
+
+## Features
+
+- Patient heading and demographics, including age, sex assigned at birth and postal code when recorded.
+- Recent height, weight, BMI, blood pressure, cholesterol and eGFR results, with supported unit conversions and calendar dates.
+- Adult BMI categories with color labels, plus visual indicators for selected measurements outside the app's ideal ranges.
+- Recorded diabetes history, smoking status, lipid-lowering therapy and antihypertensive indicators.
+- A review checkbox and calculation button for total CVD, ASCVD and heart failure estimates.
+- A patient guidance QR code after submission, including when missing inputs prevent calculation. The linked page provides general dietary and physical activity guidance.
+- PREVENT attribution and linked references at the bottom of the app.
+
+## How the data is used
+
+| FHIR resource | Use |
+| --- | --- |
+| Patient | Name, birth date, age, postal code and sex assigned at birth when available |
+| Observation | Recent measurements and coded smoking responses |
+| Condition | Diabetes diagnosis-code matching |
+| MedicationRequest and MedicationStatement | Active medication-code matching |
+
+The app selects recent results using the dates in the records. BMI can be calculated from height and weight when a usable BMI observation is unavailable. The displayed total cholesterol can be calculated from HDL and LDL when their dates match. PREVENT uses a recorded total cholesterol measurement.
+
+The smoking indicator displays a one-year lookback. The PREVENT calculation uses a response about cigarette use within the past 30 days. Medication and diagnosis indicators depend on the configured code lists and available records.
+
+## Using the app
+
+1. Open the hosted app and view a patient record.
+2. Review the patient information, recent results and clinical indicators.
+3. Confirm the review and primary-prevention context, then select **Calculate 10-year risk**.
+4. Review each estimate or its unavailable message.
+5. Scan the QR code or open the patient guidance link to view general recommendations.
+
+The QR code contains the guidance page URL only. It does not include patient identifiers, risk scores or an IPS. The page must be hosted at an address the patient's phone can reach.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | App home and OAuth redirect target. Calls `FHIR.oauth2.ready()` and shows name, gender, birth date, and age. |
-| `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
-| `health.html` | Static hosting smoke check. |
-| `.nojekyll` | Serves the files as-is on GitHub Pages. |
-| `README.md` | Publishing instructions and how to sign in. |
+| [index.html](index.html) | Main page, clinical data display, review form and QR display |
+| [launch.html](launch.html) | App entry page |
+| [prevent.js](prevent.js) | Input validation and sex-specific 10-year PREVENT calculations |
+| [patient-guidance.html](patient-guidance.html) | Mobile-friendly dietary and activity guidance |
+| [qrcode.mjs](qrcode.mjs) | QR generation library, with MIT license |
+| [WALKTHROUGH.md](WALKTHROUGH.md) | Beginner-friendly guide to the clinical code |
 
-## Publish and verify
+## Limitations and responsible use
 
-1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
-2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, open `launch.html`. The SMART sandbox asks you to sign in as a patient. After you approve access, the app opens `index.html` and shows that patient's name, gender, birth date, and age.
+Use fictional patient data for demonstrations. This prototype has not been validated for clinical deployment. Estimates depend on the completeness, units, dates and coding of the available records. Missing or out-of-range inputs can make a score unavailable.
 
-| Page | Default GitHub Pages URL |
-| --- | --- |
-| App, after sign-in | `https://<owner>.github.io/<repo>/` |
-| Health check | `https://<owner>.github.io/<repo>/health.html` |
-| Patient sign-in | `https://<owner>.github.io/<repo>/launch.html` |
+A “No” from a code search means no matching record was found. Review the clinical history and medication list before relying on the result. PREVENT estimates are intended for primary prevention. The app currently calculates 10-year base-model estimates and does not calculate 30-year risk.
 
-These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+Verify results against the [American Heart Association PREVENT calculator](https://professional.heart.org/en/guidelines-and-statements/prevent-calculator) before any clinical use. Patient guidance is general and should be adapted with the care team.
 
-## Patient sign-in
+## References
 
-`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope is `launch/patient openid fhirUser patient/Patient.read`, so the sandbox asks which patient is signing in and the app can read that Patient resource. The sandbox sends the browser back to `index.html`, and `FHIR.oauth2.ready()` exchanges the authorization code for an access token. [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
-
-
-## Code walkthrough
-
-Read [PREVENT app walkthrough](WALKTHROUGH.md) for a beginner-friendly guide to the clinical data, calculations and patient guidance.
+- Khan SS, Matsushita K, Sang Y, et al. Development and Validation of the American Heart Association’s PREVENT Equations. *Circulation*. 2024, 149(6), 430–449. [DOI](https://doi.org/10.1161/CIRCULATIONAHA.123.067626)
+- Khan SS, Coresh J, Pencina MJ, et al. Novel Prediction Equations for Absolute Risk Assessment of Total Cardiovascular Disease Incorporating Cardiovascular-Kidney-Metabolic Health. *Circulation*. 2023, 148(24), 1982–2004. [DOI](https://doi.org/10.1161/CIR.0000000000001191)
+- [AHA diet and lifestyle recommendations](https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/aha-diet-and-lifestyle-recommendations)
+- [CDC adult physical activity guidance](https://www.cdc.gov/physical-activity-basics/guidelines/adults.html)
