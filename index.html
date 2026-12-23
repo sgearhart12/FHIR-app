@@ -41,6 +41,8 @@
     .prevent-form button { font: inherit; padding: 0.45rem; border: 1px solid #a9c5d6; border-radius: 0.4rem; }
     .prevent-form .confirm { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
     .prevent-form button { justify-self: start; background: #174b6a; color: white; cursor: pointer; }
+    .patient-qr { margin: 1rem 0; padding: 1rem; border: 1px solid #a9c5d6; border-radius: .75rem; background: #fff; }
+    #patient-qr-image svg { display: block; max-width: 100%; height: auto; }
     .prevent-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; margin-top: 1rem; }
     .prevent-results div { padding: 0.8rem; background: #edf5fa; border-radius: 0.5rem; }
     .prevent-results strong { display: block; color: #244d67; }
@@ -173,6 +175,13 @@
           <div><strong>ASCVD</strong><span id="prevent-ascvd">Awaiting review</span></div>
           <div><strong>Heart failure</strong><span id="prevent-hf">Awaiting review</span></div>
         </div>
+        <section id="patient-qr" class="patient-qr" hidden aria-labelledby="patient-qr-heading">
+          <h3 id="patient-qr-heading">Patient guidance</h3>
+          <p>Scan to open general heart-healthy eating and physical activity guidance.</p>
+          <div id="patient-qr-image"></div>
+          <p><a id="patient-guidance-link" href="./patient-guidance.html">Open patient guidance</a></p>
+          <p id="patient-qr-note" role="status"></p>
+        </section>
         <p>Base PREVENT equations for primary prevention. Review the <a href="https://professional.heart.org/en/guidelines-and-statements/prevent-calculator">AHA calculator guidance</a> before using estimates in care.</p>
       </div>
       <p>Risk calculation should inform shared decision-making conversations between patients and clinicians that also integrate risk enhancers (listed below), and consider potential additional testing (e.g., coronary artery calcium, biomarkers, echocardiography) when uncertainty remains in treatment decisions.</p>
@@ -672,7 +681,45 @@
       document.getElementById("prevent-calculator").hidden = false;
     }
 
+    var qrGeneration = 0;
+
+    function hidePatientGuidance() {
+      qrGeneration += 1;
+      document.getElementById("patient-qr").hidden = true;
+      document.getElementById("patient-qr-image").textContent = "";
+      document.getElementById("patient-qr-note").textContent = "";
+    }
+
+    function showPatientGuidance() {
+      var generation = ++qrGeneration;
+      var target = new URL("./patient-guidance.html", window.location.href);
+      var link = document.getElementById("patient-guidance-link");
+      var image = document.getElementById("patient-qr-image");
+      var note = document.getElementById("patient-qr-note");
+      link.href = target.href;
+      image.textContent = "";
+      note.textContent = "";
+      document.getElementById("patient-qr").hidden = false;
+      if (!["http:", "https:"].includes(target.protocol)) {
+        note.textContent = "Host the app on a web server to make the QR code available.";
+        return;
+      }
+      if (["localhost", "127.0.0.1", "[::1]"].includes(target.hostname)) {
+        note.textContent = "This local address may not open on the patient's phone. Use a reachable hosted address.";
+      }
+      import("./qrcode.mjs").then(function (module) {
+        if (generation !== qrGeneration) return;
+        var qr = module.qrcode(0, "M");
+        qr.addData(target.href);
+        qr.make();
+        image.innerHTML = qr.createSvgTag(5, 20, "QR code for patient guidance", "Patient guidance");
+      }).catch(function () {
+        if (generation === qrGeneration) note.textContent = "The QR code could not be generated. Use the guidance link above.";
+      });
+    }
+
     function resetPreventResults() {
+      hidePatientGuidance();
       ["cvd", "ascvd", "hf"].forEach(function (outcome) {
         document.getElementById("prevent-" + outcome).textContent = "Awaiting review";
       });
@@ -686,6 +733,8 @@
     document.getElementById("prevent-review").addEventListener("submit", function (event) {
       event.preventDefault();
       if (!document.getElementById("prevent-confirm").checked || !preventMeasurements) return;
+      hidePatientGuidance();
+      var scoresCalculated = 0;
       var input = Object.assign({}, preventMeasurements, preventProfile, { age: preventAge });
       ["cvd", "ascvd", "hf"].forEach(function (outcome) {
         var required = ["sex", "diabetes", "smoker", "bpMedication"];
@@ -699,10 +748,12 @@
           return;
         }
         var result = PreventBase.calculate(outcome, input);
+        if (!result.error) scoresCalculated += 1;
         document.getElementById("prevent-" + outcome).textContent = result.error
           ? result.error.replace(/^Confirm /, "Unavailable: confirm ")
           : (result.probability * 100).toFixed(1) + "%";
       });
+      if (scoresCalculated > 0) showPatientGuidance();
     });
 
     // This computes total cholesterol only when the newest HDL and LDL share a calendar date and units.
