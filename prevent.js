@@ -4,14 +4,17 @@
 (function (root) {
   "use strict";
 
+  // The term order matches the coefficient order for CVD and ASCVD.
   var cholesterolTerms = ["intercept", "age", "nonHdl", "hdl", "sbpLow", "sbpHigh",
     "diabetes", "smoker", "egfrLow", "egfrHigh", "bpMedication", "statin",
     "bpMedicationSbp", "statinNonHdl", "ageNonHdl", "ageHdl", "ageSbp",
     "ageDiabetes", "ageSmoker", "ageEgfr"];
+  // Heart failure uses BMI and has its own set of terms.
   var heartFailureTerms = ["intercept", "age", "sbpLow", "sbpHigh", "diabetes", "smoker",
     "bmiLow", "bmiHigh", "egfrLow", "egfrHigh", "bpMedication", "bpMedicationSbp",
     "ageSbp", "ageDiabetes", "ageSmoker", "ageBmiHigh", "ageEgfr"];
 
+  // Each outcome has separate coefficient sets for female and male inputs.
   var coefficients = {
     cvd: {
       female: [-3.307728, 0.7939329, 0.0305239, -0.1606857, -0.2394003, 0.360078,
@@ -43,6 +46,7 @@
     return typeof value === "number" && Number.isFinite(value) && value >= low && value <= high;
   }
 
+  // Reject missing or out-of-range inputs before calculating a risk.
   function validate(outcome, input) {
     if (!coefficients[outcome]) return "Unknown outcome.";
     if (input.sex !== "female" && input.sex !== "male") return "Confirm the model sex.";
@@ -61,9 +65,11 @@
     return "";
   }
 
+  // Scale the measurements, combine the weighted terms, then convert log-odds to probability.
   function calculate(outcome, input) {
     var problem = validate(outcome, input);
     if (problem) return { error: problem };
+    // These transformations center and scale values as specified by the equations.
     var a = (input.age - 55) / 10;
     var n = (input.total - input.hdl) * 0.02586 - 3.5;
     var h = (input.hdl * 0.02586 - 1.3) / 0.3;
