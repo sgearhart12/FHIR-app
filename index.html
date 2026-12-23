@@ -34,6 +34,8 @@
     .bmi-underweight, .bmi-overweight { color: #9a4d00; }
     .bmi-healthy { color: #176b35; }
     .bmi-obesity { color: #a32626; }
+    .result-value.range-in { color: #176b35; }
+    .result-value.range-out { color: #9a4d00; }
     .error { padding: 0.75rem; border-left: 0.25rem solid #a32626; background: #fff4f2; color: #601717; }
     [hidden] { display: none !important; }
     a { color: #155f8b; }
@@ -170,7 +172,7 @@
           loadDiabetesHistory(client, patient.id);
           loadCurrentSmoker(client, patient.id);
           loadMedicationTherapies(client, patient.id);
-          return loadObservations(client, patient.id, age);
+          return loadObservations(client, patient.id, age, formatBirthSex(patient));
         });
       })
       .catch(function (error) {
@@ -432,7 +434,7 @@
 
     // This requests only Observations for the authorized patient id and requested LOINC codes.
     // It reads the returned Bundle entries; the student should see the newest matching result in each row.
-    function loadObservations(client, patientId, age) {
+    function loadObservations(client, patientId, age, birthSex) {
       var codes = ["8302-2", "29463-7", "39156-5", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"].concat(EGFR_CODES);
       var query = "Observation?patient=" + encodeURIComponent(patientId)
         + "&code=" + encodeURIComponent(codes.join(","));
@@ -440,7 +442,7 @@
         var observations = Array.isArray(bundle.entry)
           ? bundle.entry.map(function (entry) { return entry.resource; }).filter(Boolean)
           : [];
-        showObservations(observations, age);
+        showObservations(observations, age, birthSex);
       }).catch(function () {
         throw new Error("Observation search failed");
       });
@@ -448,7 +450,7 @@
 
     // This selects the newest resource by effectiveDateTime or issued and reads valueQuantity.
     // The student should see a number with its unit, or "Not recorded" if the value is absent.
-    function showObservations(observations, age) {
+    function showObservations(observations, age, birthSex) {
       var anyMatching = observations.length > 0;
       document.getElementById("recent-results").hidden = false;
       document.getElementById("empty-state").hidden = anyMatching;
@@ -464,7 +466,18 @@
       renderResult("hdl", hdl);
       renderResult("ldl", ldl);
       renderTotalCholesterol(hdl, ldl);
-      renderResult("egfr", latestByCodes(observations, EGFR_CODES));
+      var egfr = latestByCodes(observations, EGFR_CODES);
+      renderResult("egfr", egfr);
+      var hdlValue = cholesterolMgDl(hdl && hdl.valueQuantity);
+      var ldlValue = cholesterolMgDl(ldl && ldl.valueQuantity);
+      var egfrValue = rangeQuantity(egfr && egfr.valueQuantity, {
+        "ml/min/1.73m2": 1, "ml/min/1.73_m2": 1, "ml/min/{1.73_m2}": 1,
+        "ml/min/1.73m^2": 1, "ml/min/1.73m²": 1
+      });
+      var hdlMinimum = birthSex === "Male" ? 40 : birthSex === "Female" ? 50 : null;
+      colorResult("hdl", hdlValue === null || hdlMinimum === null ? null : hdlValue > hdlMinimum);
+      colorResult("ldl", ldlValue === null ? null : ldlValue < 100);
+      colorResult("egfr", egfrValue === null ? null : egfrValue > 90);
 
       var pressurePanel = latestByCode(observations, "85354-9");
       var systolic = latestByCode(observations, "8480-6");
@@ -495,6 +508,10 @@
           ? systolicText + " / " + diastolicText
           : "Not recorded");
       document.getElementById("blood-pressure-value").textContent = bloodPressure;
+      var systolicValue = rangeQuantity(systolicComponent && systolicComponent.valueQuantity, { "mm[hg]": 1, mmhg: 1 });
+      var diastolicValue = rangeQuantity(diastolicComponent && diastolicComponent.valueQuantity, { "mm[hg]": 1, mmhg: 1 });
+      colorResult("blood-pressure", systolicValue === null || diastolicValue === null
+        ? null : systolicValue < 130 && diastolicValue < 80);
 
       var pressureDate = calendarDate(pressurePanel)
         || calendarDate(systolic)
@@ -530,6 +547,7 @@
       var dateNode = document.getElementById("total-cholesterol-date");
       valueNode.textContent = "Not recorded";
       dateNode.textContent = "";
+      colorResult("total-cholesterol", null);
 
       var hdlDate = calendarDate(hdl);
       var ldlDate = calendarDate(ldl);
@@ -560,6 +578,8 @@
         unit: hdlQuantity.unit || hdlQuantity.code || ""
       });
       dateNode.textContent = "Result date: " + hdlDate;
+      var totalMgDl = cholesterolMgDl({ value: total, code: hdlQuantity.code || hdlQuantity.unit });
+      colorResult("total-cholesterol", totalMgDl === null ? null : totalMgDl < 200);
     }
 
     // This extracts the YYYY-MM-DD calendar date from an Observation date or timestamp.
@@ -740,6 +760,37 @@
       var valueText = Number.isFinite(numericValue) ? numericValue.toFixed(1) : String(quantity.value);
       var unit = quantity.unit || quantity.code || "";
       return valueText + (unit ? " " + unit : "");
+    }
+
+    // Only compare quantities with recognized units and exact numeric values.
+    function rangeQuantity(quantity, factors) {
+      if (!quantity || quantity.comparator || quantity.value === null || quantity.value === undefined
+        || String(quantity.value).trim() === "") {
+        return null;
+      }
+      var value = Number(quantity.value);
+      if (!Number.isFinite(value) || value < 0) {
+        return null;
+      }
+      var units = [quantity.code, quantity.unit];
+      for (var i = 0; i < units.length; i += 1) {
+        var unit = String(units[i] || "").trim().toLowerCase().replace(/\s+/g, "");
+        if (Object.prototype.hasOwnProperty.call(factors, unit)) {
+          return value * factors[unit];
+        }
+      }
+      return null;
+    }
+
+    function cholesterolMgDl(quantity) {
+      return rangeQuantity(quantity, { "mg/dl": 1, "mmol/l": 38.67 });
+    }
+
+    // Green indicates the supplied ideal range, orange indicates outside it.
+    function colorResult(prefix, inRange) {
+      var node = document.getElementById(prefix + "-value");
+      node.classList.toggle("range-in", inRange === true);
+      node.classList.toggle("range-out", inRange === false);
     }
 
     // This fills a result row from its Observation's valueQuantity and date.
