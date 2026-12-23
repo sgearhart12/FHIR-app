@@ -38,7 +38,7 @@
     .result-value.range-out { color: #9a4d00; }
     .prevent-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem; }
     .prevent-form label { display: grid; gap: 0.25rem; font-weight: 700; color: #244d67; }
-    .prevent-form select, .prevent-form button { font: inherit; padding: 0.45rem; border: 1px solid #a9c5d6; border-radius: 0.4rem; }
+    .prevent-form button { font: inherit; padding: 0.45rem; border: 1px solid #a9c5d6; border-radius: 0.4rem; }
     .prevent-form .confirm { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
     .prevent-form button { justify-self: start; background: #174b6a; color: white; cursor: pointer; }
     .prevent-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; margin-top: 1rem; }
@@ -161,28 +161,12 @@
       <p>The PREVENT equations estimate absolute 10-year risk for total cardiovascular disease (PREVENT-CVD), atherosclerotic cardiovascular disease (PREVENT-ASCVD) and heart failure (PREVENT-HF) for adults aged 30–79 years, and 30-year risk for the same outcomes among adults aged 30–59 years. Specific recommendations for how to interpret the PREVENT equations results for prevention related to cardiovascular-kidney-metabolic (CKM) syndrome, dyslipidemia, and hypertension from each guideline are provided below. In addition to absolute risk estimates, the calculator provides complementary risk communication information, including PREVENT-Age and age- and sex-specific 30-year risk percentiles, to help contextualize predicted risk and support clinician–patient discussions (see below).</p>
       <div id="prevent-calculator" hidden>
         <h3>10-year risk estimates</h3>
-        <p id="prevent-measurements"></p>
-        <p>Review the measurements and confirm the inputs below. Medication and diabetes values suggested from the record may need correction.</p>
+        <p>Review the patient information above before calculating the scores. PREVENT uses cigarette use within the past 30 days and current statin use. Scores are unavailable when required information is missing.</p>
         <form id="prevent-review" class="prevent-form">
-          <label>Sex used by PREVENT
-            <select id="prevent-sex"><option value="">Select</option><option value="female">Female</option><option value="male">Male</option></select>
-          </label>
-          <label>History of diabetes
-            <select id="prevent-diabetes"><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
-          </label>
-          <label>Cigarette use in past 30 days
-            <select id="prevent-smoker"><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
-          </label>
-          <label>Blood pressure medication
-            <select id="prevent-bp-medication"><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
-          </label>
-          <label>Current statin use
-            <select id="prevent-statin"><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
-          </label>
           <label class="confirm"><input type="checkbox" id="prevent-confirm" required>
-            I have reviewed the inputs and confirmed the patient has no known cardiovascular disease.
+            I have reviewed the patient information and confirmed the patient has no known cardiovascular disease.
           </label>
-          <button type="submit">Calculate 10-year risk</button>
+          <button type="submit" id="prevent-calculate" disabled>Calculate 10-year risk</button>
         </form>
         <div class="prevent-results" aria-live="polite">
           <div><strong>Total CVD</strong><span id="prevent-cvd">Awaiting review</span></div>
@@ -198,6 +182,7 @@
   <script>
     var preventAge = null;
     var preventMeasurements = null;
+    var preventProfile = { sex: null, diabetes: null, smoker: null, bpMedication: null, statin: null };
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var EGFR_CODES = ["96591-3", "78006-4", "50210-4", "96592-1", "50384-7", "98979-8", "77147-7", "62238-1", "48643-1", "50044-7", "88293-6", "98980-6", "94677-2", "102097-3", "88294-4", "48642-3"];
@@ -389,6 +374,31 @@
           ? "Not recorded"
           : responseCodes.indexOf("LA33-6") !== -1 ? "Yes" : "No";
         document.getElementById("current-smoker").textContent = display;
+        // PREVENT asks about cigarette use in the past 30 days, as of today.
+        var now = Date.now();
+        var cutoff = now - 30 * 24 * 60 * 60 * 1000;
+        var recent = recentStatus.filter(function (observation) {
+          var time = dateTimestamp(observationDate(observation));
+          return time >= cutoff && time <= now
+            && ["final", "amended", "corrected"].indexOf(observation.status) !== -1;
+        }).sort(function (a, b) {
+          return dateTimestamp(observationDate(b)) - dateTimestamp(observationDate(a));
+        });
+        if (recent.length) {
+          var latestTime = dateTimestamp(observationDate(recent[0]));
+          var answers = new Set();
+          recent.filter(function (observation) {
+            return dateTimestamp(observationDate(observation)) === latestTime;
+          }).forEach(function (observation) {
+            var coding = observation.valueCodeableConcept && observation.valueCodeableConcept.coding;
+            (Array.isArray(coding) ? coding : []).forEach(function (item) {
+              if (item.code === "LA33-6") answers.add(true);
+              if (item.code === "LA32-8") answers.add(false);
+            });
+            if (typeof observation.valueBoolean === "boolean") answers.add(observation.valueBoolean);
+          });
+          if (answers.size === 1) preventProfile.smoker = Array.from(answers)[0];
+        }
       }).catch(function () {
         document.getElementById("current-smoker").textContent = "Not available";
       });
@@ -455,6 +465,28 @@
           activeMedications.some(function (medication) {
             return hasMedicationCode(medication, ANTIHYPERTENSIVE_RXNORM_CODES);
           }) ? "Yes" : "No";
+        var hasStatin = activeMedications.some(function (medication) {
+          if (hasMedicationCode(medication, LIPID_LOWERING_RXNORM_CODES)) return true;
+          var concept = medication.medicationCodeableConcept || medication.medicationReference;
+          if (concept && concept.resource) concept = concept.resource;
+          if (concept && concept.resourceType === "Medication") concept = concept.code;
+          var names = concept ? [concept.text].concat((concept.coding || []).map(function (coding) {
+            return coding.display;
+          })) : [];
+          return names.some(function (name) {
+            return typeof name === "string"
+              && /\b(atorvastatin|rosuvastatin|simvastatin|pravastatin|lovastatin|fluvastatin|pitavastatin|cerivastatin)\b/i.test(name);
+          });
+        });
+        var unclassified = activeMedications.length === 0 || activeMedications.some(function (record) {
+          var concept = record.medicationCodeableConcept || record.medicationReference;
+          if (concept && concept.resource) concept = concept.resource;
+          if (concept && concept.resourceType === "Medication") concept = concept.code;
+          return !concept || !Array.isArray(concept.coding) || !concept.coding.some(function (coding) {
+            return coding.system === RXNORM_SYSTEM && coding.code && coding.display;
+          });
+        });
+        preventProfile.statin = hasStatin ? true : unclassified ? null : false;
       }).catch(function () {
         document.getElementById("lipid-lowering-therapy").textContent = "Not available";
         document.getElementById("antihypertensives").textContent = "Not available";
@@ -630,24 +662,13 @@
     }
 
     function initializePreventReview(birthSex) {
-      var fields = { "prevent-diabetes": "diabetes-history", "prevent-bp-medication": "antihypertensives" };
-      Object.keys(fields).forEach(function (id) {
-        var value = document.getElementById(fields[id]).textContent;
-        document.getElementById(id).value = value === "Yes" ? "yes" : value === "No" ? "no" : "";
-      });
-      document.getElementById("prevent-sex").value =
-        birthSex === "Female" ? "female" : birthSex === "Male" ? "male" : "";
-      var m = preventMeasurements || {};
-      function display(value, unit) {
-        return Number.isFinite(value) ? value.toFixed(1) + " " + unit : "Not available";
+      function recordedBoolean(id) {
+        var value = document.getElementById(id).textContent;
+        return value === "Yes" ? true : value === "No" ? false : null;
       }
-      document.getElementById("prevent-measurements").textContent =
-        "Age: " + (preventAge === null ? "Not available" : preventAge + " years")
-        + " · SBP: " + display(m.sbp, "mmHg")
-        + " · Total cholesterol: " + display(m.total, "mg/dL")
-        + " · HDL: " + display(m.hdl, "mg/dL")
-        + " · eGFR: " + display(m.egfr, "mL/min/1.73 m²")
-        + " · BMI: " + display(m.bmi, "kg/m²");
+      preventProfile.sex = birthSex === "Female" ? "female" : birthSex === "Male" ? "male" : null;
+      preventProfile.diabetes = recordedBoolean("diabetes-history");
+      preventProfile.bpMedication = recordedBoolean("antihypertensives");
       document.getElementById("prevent-calculator").hidden = false;
     }
 
@@ -657,30 +678,30 @@
       });
     }
 
-    document.getElementById("prevent-review").addEventListener("change", function (event) {
+    document.getElementById("prevent-confirm").addEventListener("change", function () {
       resetPreventResults();
-      if (event.target.id !== "prevent-confirm") document.getElementById("prevent-confirm").checked = false;
+      document.getElementById("prevent-calculate").disabled = !this.checked;
     });
 
     document.getElementById("prevent-review").addEventListener("submit", function (event) {
       event.preventDefault();
       if (!document.getElementById("prevent-confirm").checked || !preventMeasurements) return;
-      function selection(id) {
-        var value = document.getElementById(id).value;
-        return value === "yes" ? true : value === "no" ? false : null;
-      }
-      var input = Object.assign({}, preventMeasurements, {
-        age: preventAge,
-        sex: document.getElementById("prevent-sex").value,
-        diabetes: selection("prevent-diabetes"),
-        smoker: selection("prevent-smoker"),
-        bpMedication: selection("prevent-bp-medication"),
-        statin: selection("prevent-statin")
-      });
+      var input = Object.assign({}, preventMeasurements, preventProfile, { age: preventAge });
       ["cvd", "ascvd", "hf"].forEach(function (outcome) {
+        var required = ["sex", "diabetes", "smoker", "bpMedication"];
+        if (outcome !== "hf") required.push("statin");
+        var labels = { sex: "sex assigned at birth", diabetes: "diabetes history",
+          smoker: "recent cigarette use", bpMedication: "blood pressure medication use", statin: "statin use" };
+        var missing = required.filter(function (field) { return input[field] === null; });
+        if (missing.length) {
+          document.getElementById("prevent-" + outcome).textContent =
+            "Unavailable · missing " + missing.map(function (field) { return labels[field]; }).join(", ");
+          return;
+        }
         var result = PreventBase.calculate(outcome, input);
         document.getElementById("prevent-" + outcome).textContent = result.error
-          ? result.error : (result.probability * 100).toFixed(1) + "%";
+          ? result.error.replace(/^Confirm /, "Unavailable: confirm ")
+          : (result.probability * 100).toFixed(1) + "%";
       });
     });
 
