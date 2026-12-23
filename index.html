@@ -36,6 +36,14 @@
     .bmi-obesity { color: #a32626; }
     .result-value.range-in { color: #21883c; }
     .result-value.range-out { color: #9a4d00; }
+    .prevent-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem; }
+    .prevent-form label { display: grid; gap: 0.25rem; font-weight: 700; color: #244d67; }
+    .prevent-form select, .prevent-form button { font: inherit; padding: 0.45rem; border: 1px solid #a9c5d6; border-radius: 0.4rem; }
+    .prevent-form .confirm { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
+    .prevent-form button { justify-self: start; background: #174b6a; color: white; cursor: pointer; }
+    .prevent-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; margin-top: 1rem; }
+    .prevent-results div { padding: 0.8rem; background: #edf5fa; border-radius: 0.5rem; }
+    .prevent-results strong { display: block; color: #244d67; }
     .error { padding: 0.75rem; border-left: 0.25rem solid #a32626; background: #fff4f2; color: #601717; }
     [hidden] { display: none !important; }
     a { color: #155f8b; }
@@ -151,10 +159,45 @@
     <section id="prevent-score-result" aria-labelledby="prevent-score-heading">
       <h2 id="prevent-score-heading">PREVENT score result</h2>
       <p>The PREVENT equations estimate absolute 10-year risk for total cardiovascular disease (PREVENT-CVD), atherosclerotic cardiovascular disease (PREVENT-ASCVD) and heart failure (PREVENT-HF) for adults aged 30–79 years, and 30-year risk for the same outcomes among adults aged 30–59 years. Specific recommendations for how to interpret the PREVENT equations results for prevention related to cardiovascular-kidney-metabolic (CKM) syndrome, dyslipidemia, and hypertension from each guideline are provided below. In addition to absolute risk estimates, the calculator provides complementary risk communication information, including PREVENT-Age and age- and sex-specific 30-year risk percentiles, to help contextualize predicted risk and support clinician–patient discussions (see below).</p>
+      <div id="prevent-calculator" hidden>
+        <h3>10-year risk estimates</h3>
+        <p id="prevent-measurements"></p>
+        <p>Review the measurements and confirm the inputs below. Medication and diabetes values suggested from the record may need correction.</p>
+        <form id="prevent-review" class="prevent-form">
+          <label>Sex used by PREVENT
+            <select id="prevent-sex"><option value="">Select</option><option value="female">Female</option><option value="male">Male</option></select>
+          </label>
+          <label>History of diabetes
+            <select id="prevent-diabetes"><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
+          </label>
+          <label>Cigarette use in past 30 days
+            <select id="prevent-smoker"><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
+          </label>
+          <label>Blood pressure medication
+            <select id="prevent-bp-medication"><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
+          </label>
+          <label>Current statin use
+            <select id="prevent-statin"><option value="">Select</option><option value="yes">Yes</option><option value="no">No</option></select>
+          </label>
+          <label class="confirm"><input type="checkbox" id="prevent-confirm" required>
+            I have reviewed the inputs and confirmed the patient has no known cardiovascular disease.
+          </label>
+          <button type="submit">Calculate 10-year risk</button>
+        </form>
+        <div class="prevent-results" aria-live="polite">
+          <div><strong>Total CVD</strong><span id="prevent-cvd">Awaiting review</span></div>
+          <div><strong>ASCVD</strong><span id="prevent-ascvd">Awaiting review</span></div>
+          <div><strong>Heart failure</strong><span id="prevent-hf">Awaiting review</span></div>
+        </div>
+        <p>Base PREVENT equations for primary prevention. Review the <a href="https://professional.heart.org/en/guidelines-and-statements/prevent-calculator">AHA calculator guidance</a> before using estimates in care.</p>
+      </div>
       <p>Risk calculation should inform shared decision-making conversations between patients and clinicians that also integrate risk enhancers (listed below), and consider potential additional testing (e.g., coronary artery calcium, biomarkers, echocardiography) when uncertainty remains in treatment decisions.</p>
     </section>
   </main>
+  <script src="./prevent.js"></script>
   <script>
+    var preventAge = null;
+    var preventMeasurements = null;
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var EGFR_CODES = ["96591-3", "78006-4", "50210-4", "96592-1", "50384-7", "98979-8", "77147-7", "62238-1", "48643-1", "50044-7", "88293-6", "98980-6", "94677-2", "102097-3", "88294-4", "48642-3"];
@@ -167,10 +210,15 @@
         document.getElementById("loading").hidden = false;
         return client.patient.read().then(function (patient) {
           var age = showPatient(patient);
-          loadDiabetesHistory(client, patient.id);
-          loadCurrentSmoker(client, patient.id);
-          loadMedicationTherapies(client, patient.id);
-          return loadObservations(client, patient.id, age, formatBirthSex(patient));
+          preventAge = age;
+          var birthSex = formatBirthSex(patient);
+          var statusLoads = Promise.all([
+            loadDiabetesHistory(client, patient.id),
+            loadCurrentSmoker(client, patient.id),
+            loadMedicationTherapies(client, patient.id)
+          ]);
+          return Promise.all([loadObservations(client, patient.id, age, birthSex), statusLoads])
+            .then(function () { initializePreventReview(birthSex); });
         });
       })
       .catch(function (error) {
@@ -433,14 +481,17 @@
     // This requests only Observations for the authorized patient id and requested LOINC codes.
     // It reads the returned Bundle entries; the student should see the newest matching result in each row.
     function loadObservations(client, patientId, age, birthSex) {
-      var codes = ["8302-2", "29463-7", "39156-5", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"].concat(EGFR_CODES);
+      var codes = ["2093-3", "8302-2", "29463-7", "39156-5", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"].concat(EGFR_CODES);
       var query = "Observation?patient=" + encodeURIComponent(patientId)
         + "&code=" + encodeURIComponent(codes.join(","));
-      return client.request(query).then(function (bundle) {
-        var observations = Array.isArray(bundle.entry)
-          ? bundle.entry.map(function (entry) { return entry.resource; }).filter(Boolean)
-          : [];
+      return client.request(query, { pageLimit: 0 }).then(function (response) {
+        var bundles = Array.isArray(response) ? response : [response];
+        var observations = bundles.reduce(function (all, bundle) {
+          var entries = bundle && Array.isArray(bundle.entry) ? bundle.entry : [];
+          return all.concat(entries.map(function (entry) { return entry.resource; }).filter(Boolean));
+        }, []);
         showObservations(observations, age, birthSex);
+        preventMeasurements = readPreventMeasurements(observations);
       }).catch(function () {
         throw new Error("Observation search failed");
       });
@@ -463,7 +514,7 @@
       renderBMI(bmi, height, weight, age);
       renderResult("hdl", hdl);
       renderResult("ldl", ldl);
-      renderTotalCholesterol(hdl, ldl);
+      renderTotalCholesterol(hdl, ldl, latestByCode(observations, "2093-3"));
       var egfr = latestByCodes(observations, EGFR_CODES);
       renderResult("egfr", egfr);
       var hdlValue = cholesterolMgDl(hdl && hdl.valueQuantity);
@@ -538,9 +589,110 @@
       return matching[0] || null;
     }
 
+    // Use finalized, dated measurements for the base PREVENT equations.
+    function readPreventMeasurements(observations) {
+      var valid = observations.filter(function (o) {
+        return o && ["final", "amended", "corrected"].indexOf(o.status) !== -1
+          && dateTimestamp(observationDate(o)) > 0;
+      });
+      function latest(code) { return latestByCode(valid, code); }
+      function quantity(o) { return o && o.valueQuantity; }
+      var pressure = valid.reduce(function (all, o) {
+        if (observationHasCode(o, "8480-6")) {
+          all.push({ date: observationDate(o), quantity: quantity(o) });
+        } else if (observationHasCode(o, "85354-9") && Array.isArray(o.component)) {
+          var component = o.component.find(function (item) { return observationHasCode(item, "8480-6"); });
+          if (component) all.push({ date: observationDate(o), quantity: quantity(component) });
+        }
+        return all;
+      }, []).sort(function (a, b) { return dateTimestamp(b.date) - dateTimestamp(a.date); });
+      var egfr = latestByCodes(valid, EGFR_CODES);
+      var bmi = rangeQuantity(quantity(latest("39156-5")), { "kg/m2": 1, "kg/m²": 1, "kg/m^2": 1 });
+      if (bmi === null) {
+        var height = rangeQuantity(quantity(latest("8302-2")), {
+          m: 1, cm: 0.01, mm: 0.001, in: 0.0254, "[in_i]": 0.0254, ft: 0.3048, "[ft_i]": 0.3048
+        });
+        var weight = rangeQuantity(quantity(latest("29463-7")), {
+          kg: 1, g: 0.001, lb: 0.45359237, lbs: 0.45359237, "[lb_av]": 0.45359237
+        });
+        if (height > 0 && weight > 0) bmi = weight / (height * height);
+      }
+      return {
+        sbp: rangeQuantity(pressure.length ? pressure[0].quantity : null, { "mm[hg]": 1, mmhg: 1 }),
+        egfr: rangeQuantity(quantity(egfr), {
+          "ml/min/1.73m2": 1, "ml/min/1.73_m2": 1, "ml/min/{1.73_m2}": 1,
+          "ml/min/1.73m^2": 1, "ml/min/1.73m²": 1
+        }),
+        total: cholesterolMgDl(quantity(latest("2093-3"))),
+        hdl: cholesterolMgDl(quantity(latest("2085-9"))),
+        bmi: bmi
+      };
+    }
+
+    function initializePreventReview(birthSex) {
+      var fields = { "prevent-diabetes": "diabetes-history", "prevent-bp-medication": "antihypertensives" };
+      Object.keys(fields).forEach(function (id) {
+        var value = document.getElementById(fields[id]).textContent;
+        document.getElementById(id).value = value === "Yes" ? "yes" : value === "No" ? "no" : "";
+      });
+      document.getElementById("prevent-sex").value =
+        birthSex === "Female" ? "female" : birthSex === "Male" ? "male" : "";
+      var m = preventMeasurements || {};
+      function display(value, unit) {
+        return Number.isFinite(value) ? value.toFixed(1) + " " + unit : "Not available";
+      }
+      document.getElementById("prevent-measurements").textContent =
+        "Age: " + (preventAge === null ? "Not available" : preventAge + " years")
+        + " · SBP: " + display(m.sbp, "mmHg")
+        + " · Total cholesterol: " + display(m.total, "mg/dL")
+        + " · HDL: " + display(m.hdl, "mg/dL")
+        + " · eGFR: " + display(m.egfr, "mL/min/1.73 m²")
+        + " · BMI: " + display(m.bmi, "kg/m²");
+      document.getElementById("prevent-calculator").hidden = false;
+    }
+
+    function resetPreventResults() {
+      ["cvd", "ascvd", "hf"].forEach(function (outcome) {
+        document.getElementById("prevent-" + outcome).textContent = "Awaiting review";
+      });
+    }
+
+    document.getElementById("prevent-review").addEventListener("change", function (event) {
+      resetPreventResults();
+      if (event.target.id !== "prevent-confirm") document.getElementById("prevent-confirm").checked = false;
+    });
+
+    document.getElementById("prevent-review").addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!document.getElementById("prevent-confirm").checked || !preventMeasurements) return;
+      function selection(id) {
+        var value = document.getElementById(id).value;
+        return value === "yes" ? true : value === "no" ? false : null;
+      }
+      var input = Object.assign({}, preventMeasurements, {
+        age: preventAge,
+        sex: document.getElementById("prevent-sex").value,
+        diabetes: selection("prevent-diabetes"),
+        smoker: selection("prevent-smoker"),
+        bpMedication: selection("prevent-bp-medication"),
+        statin: selection("prevent-statin")
+      });
+      ["cvd", "ascvd", "hf"].forEach(function (outcome) {
+        var result = PreventBase.calculate(outcome, input);
+        document.getElementById("prevent-" + outcome).textContent = result.error
+          ? result.error : (result.probability * 100).toFixed(1) + "%";
+      });
+    });
+
     // This computes total cholesterol only when the newest HDL and LDL share a calendar date and units.
     // The student should see their sum, or "Not recorded" when it cannot be calculated safely.
-    function renderTotalCholesterol(hdl, ldl) {
+    function renderTotalCholesterol(hdl, ldl, totalObservation) {
+      if (totalObservation && totalObservation.valueQuantity) {
+        renderResult("total-cholesterol", totalObservation);
+        var measuredTotal = cholesterolMgDl(totalObservation.valueQuantity);
+        colorResult("total-cholesterol", measuredTotal === null ? null : measuredTotal < 200);
+        return;
+      }
       var valueNode = document.getElementById("total-cholesterol-value");
       var dateNode = document.getElementById("total-cholesterol-date");
       valueNode.textContent = "Not recorded";
@@ -576,8 +728,7 @@
         unit: hdlQuantity.unit || hdlQuantity.code || ""
       });
       dateNode.textContent = "Result date: " + hdlDate;
-      var totalMgDl = cholesterolMgDl({ value: total, code: hdlQuantity.code || hdlQuantity.unit });
-      colorResult("total-cholesterol", totalMgDl === null ? null : totalMgDl < 200);
+      valueNode.textContent += " (HDL + LDL sum)";
     }
 
     // This extracts the YYYY-MM-DD calendar date from an Observation date or timestamp.
