@@ -734,7 +734,6 @@
       event.preventDefault();
       if (!document.getElementById("prevent-confirm").checked || !preventMeasurements) return;
       hidePatientGuidance();
-      var scoresCalculated = 0;
       var input = Object.assign({}, preventMeasurements, preventProfile, { age: preventAge });
       ["cvd", "ascvd", "hf"].forEach(function (outcome) {
         var required = ["sex", "diabetes", "smoker", "bpMedication"];
@@ -748,12 +747,11 @@
           return;
         }
         var result = PreventBase.calculate(outcome, input);
-        if (!result.error) scoresCalculated += 1;
         document.getElementById("prevent-" + outcome).textContent = result.error
           ? result.error.replace(/^Confirm /, "Unavailable: confirm ")
           : (result.probability * 100).toFixed(1) + "%";
       });
-      if (scoresCalculated > 0) showPatientGuidance();
+      showPatientGuidance();
     });
 
     // This computes total cholesterol only when the newest HDL and LDL share a calendar date and units.
