@@ -23,7 +23,7 @@ A browser-based clinical demonstration that brings FHIR patient information toge
 
 The diabetes indicator only counts a matching diagnosis code when Condition.verificationStatus is confirmed and abatementDateTime is absent. The app selects recent measurement results using the dates in the records. BMI can be calculated from height and weight when a usable BMI observation is unavailable. The displayed total cholesterol can be calculated from HDL and LDL when their dates match. PREVENT uses a recorded total cholesterol measurement.
 
-The smoking indicator displays a one-year lookback. The PREVENT calculation uses a response about cigarette use within the past 30 days. Medication and diagnosis indicators depend on the configured code lists and available records.
+The smoking indicator displays a one-year lookback. The PREVENT calculation uses the latest usable cigarette response recorded within the past year. The LOINC 63611-8 question itself asks about cigarette use in the previous 30 days. Medication and diagnosis indicators depend on the configured code lists and available records.
 
 ## Using the app
 
