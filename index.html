@@ -287,17 +287,15 @@
         return extension.url === "http://hl7.org/fhir/us/core/StructureDefinition/us-core-birthsex";
       });
       var value = birthSex && birthSex.valueCode;
-      if (value) {
-        var normalizedValue = String(value).trim().toLowerCase();
-        if (normalizedValue === "m" || normalizedValue === "male") {
-          return { value: "Male", source: "birth-sex-extension" };
-        }
-        if (normalizedValue === "f" || normalizedValue === "female") {
-          return { value: "Female", source: "birth-sex-extension" };
-        }
-        return { value: String(value).charAt(0).toUpperCase() + String(value).slice(1), source: "birth-sex-extension" };
+      var normalizedValue = value ? String(value).trim().toLowerCase() : "";
+      if (normalizedValue === "m" || normalizedValue === "male") {
+        return { value: "Male", source: "birth-sex-extension" };
+      }
+      if (normalizedValue === "f" || normalizedValue === "female") {
+        return { value: "Female", source: "birth-sex-extension" };
       }
 
+      // Missing, unknown or unsupported birth-sex codes allow Patient.gender as a labeled proxy.
       var gender = String(patient.gender || "").trim().toLowerCase();
       if (gender === "male") {
         return { value: "Male", source: "gender-proxy" };
