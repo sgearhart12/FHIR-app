@@ -22,7 +22,9 @@ A FHIR resource is a structured record. A search can return a Bundle containing 
 
 Only the FHIR `abatementDateTime` field is checked here. Other `abatement[x]` forms are not filtered by this condition. The app can display recorded BMI or calculate it from height and weight when appropriate units are available. The displayed total cholesterol can be calculated as HDL plus LDL when the latest values share a calendar date. PREVENT uses a recorded total cholesterol observation for its cholesterol input.
 
-## 3. Application workflow
+## 3. SMART workflow and application workflow
+
+In `launch.html`, the sign-in page starts with the SMART Health IT R4 sandbox URL. For another launcher setup, paste the launcher's **Server's FHIR Base URL** and select **Continue to SMART sign-in**. The page calls `FHIR.oauth2.authorize()`; the SMART server handles authorization and returns the browser to `index.html`. There, `FHIR.oauth2.ready()` completes the return and prepares the client for FHIR requests.
 
 In `index.html`, the page displays the patient identity and recent results before the provider confirms review. The form's submit handler collects the prepared values and calls `PreventBase.calculate` for each outcome. The application then displays either a percentage or an explanation of why an estimate is unavailable.
 
