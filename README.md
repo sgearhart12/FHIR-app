@@ -63,7 +63,7 @@ The separate smoking request is equivalent to:
 GET {FHIR-base}/Observation?patient={patient-id}&code=http://loinc.org|63611-8&date=ge{one-year-cutoff}&_count=100
 ```
 
-The UI shows Yes for response `LA33-6`, No for another returned coded response, and “Not recorded” if no coded response is found. For PREVENT, the latest final/amended/corrected response with a valid date in the past year must resolve to yes or no. If this request fails, the UI shows “Not available.”
+The UI shows Yes for response `LA33-6`, No for another returned coded response, and “Not recorded” if no coded response is found. For PREVENT, the latest final/amended/corrected response with a valid date in the past year must resolve to yes/no through `LA33-6`/`LA32-8` coding or a Boolean `valueBoolean`. If this request fails, the UI shows “Not available.”
 
 If the main Observation request fails, the app shows an error that recent results could not be loaded while keeping patient identity visible. If only some matching results are returned, those results are displayed and other fields stay “Not recorded.”
 
