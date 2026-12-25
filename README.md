@@ -1,6 +1,11 @@
 # Risk Score Calculator App
 
-A browser-based clinical demonstration for reviewing one authorized patient's FHIR record and calculating 10-year PREVENT estimates for total CVD, ASCVD and heart failure. It is a read-only prototype for synthetic-data demos.
+This application is designed to automate patient risk score calculations, eliminating the need for providers to perform manual calculations or enter patient information into external risk calculator portals. In future iterations, the application may support the generation and documentation of standardized clinical codes, including LOINC, SNOMED CT, and ICD-10-CM, to represent risk assessment results within the patient's electronic health record. This functionality could enable population-level risk stratification, longitudinal tracking, and clinical research. Please note that all patient data are synthetic. PREVENT scores are used for illustrative purposes only; this application is not associated with or endorsed by the American Heart Association and was created for educational training purposes only. 
+
+## Launch Instructions
+Repository: https://github.com/sgearhart12/FHIR-app
+Launch: https://sgearhart12.github.io/FHIR-app/
+To launch the application, open https://sgearhart12.github.io/FHIR-app/. Because you will need specific synthetic data to run the application, please enter https://launch.smarthealthit.org/v/r4/sim/WzIsIjUyMTY3NzEiLCIiLCJBVVRPIiwwLDAsMCwiIiwiIiwiIiwiIiwiIiwiIiwiIiwwLDEsIiJd/fhir into the app launcher. Approve the requested permissions. Select any practitioner to view patient "John Smith" and review his calculated risk score.
 
 ## FHIR resources and elements
 
