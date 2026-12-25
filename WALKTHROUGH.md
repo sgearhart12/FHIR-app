@@ -14,11 +14,11 @@ A FHIR resource is a structured record. A search can return a Bundle containing 
 
 - **Patient** supplies the name, birth date, address postal code and the US Core birth-sex extension when present. `showPatient`, `formatPostalCode` and `formatBirthSex` display these fields. Age is calculated from birth date.
 - **Observation** supplies measurements. `loadObservations` searches for the patient's observations using the configured LOINC codes. `showObservations` and `latestByCode` select recent results for display. Blood pressure may be a panel with components or a systolic observation.
-- **Condition** supplies diagnosis codes. `loadDiabetesHistory` compares them with the app's configured diabetes list.
+- **Condition** supplies diagnosis codes. `loadDiabetesHistory` compares them with the app's configured diabetes list. A match counts only when `Condition.verificationStatus` is `confirmed` in the FHIR condition verification status code system and `abatementDateTime` is absent.
 - **MedicationRequest** and **MedicationStatement** supply medication records. `loadMedicationTherapies` searches active records and compares medication codes with the configured lists.
 - **Smoking observations** use LOINC 63611-8. The displayed indicator looks back one year. The PREVENT input uses the latest usable response within 30 days.
 
-The app can display recorded BMI or calculate it from height and weight when appropriate units are available. The displayed total cholesterol can be calculated as HDL plus LDL when the latest values share a calendar date. PREVENT uses a recorded total cholesterol observation for its cholesterol input.
+Only the FHIR `abatementDateTime` field is checked here. Other `abatement[x]` forms are not filtered by this condition. The app can display recorded BMI or calculate it from height and weight when appropriate units are available. The displayed total cholesterol can be calculated as HDL plus LDL when the latest values share a calendar date. PREVENT uses a recorded total cholesterol observation for its cholesterol input.
 
 ## 3. Application workflow
 
