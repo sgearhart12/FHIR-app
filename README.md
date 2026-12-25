@@ -2,6 +2,10 @@
 
 This application is designed to automate patient risk score calculations, eliminating the need for providers to perform manual calculations or enter patient information into external risk calculator portals. In future iterations, the application may support the generation and documentation of standardized clinical codes, including LOINC, SNOMED CT, and ICD-10-CM, to represent risk assessment results within the patient's electronic health record. This functionality could enable population-level risk stratification, longitudinal tracking, and clinical research. Please note that all patient data are synthetic. PREVENT scores are used for illustrative purposes only; this application is not associated with or endorsed by the American Heart Association and was created for educational training purposes only. 
 
+## Purpose and intended users
+
+This is a clinician-facing demonstration app for reviewing a patient's FHIR data and calculating PREVENT 10-year cardiovascular risk estimates. It addresses the time and transcription errors involved in manually collecting values and entering them into a separate calculator. A clinician can sign in through SMART, review the patient's identity and available measurements and history, confirm the review, and calculate the estimates. Compared with a basic SMART launch starter, this app adds a patient-specific results dashboard, FHIR-based input retrieval, BMI and display-only cholesterol fallbacks, the PREVENT calculations, and a QR link to general patient guidance.
+
 ## Launch Instructions
 Repository: https://github.com/sgearhart12/FHIR-app
 Launch: https://sgearhart12.github.io/FHIR-app/
@@ -124,7 +128,7 @@ Scope meanings:
 
 - `launch/patient`: asks the standalone server to establish a Patient context.
 - `openid` and `fhirUser`: request the authenticated user's identity information.
-- `patient/Patient.read`, `patient/Observation.read`, `patient/Condition.read`, `patient/MedicationRequest.read`, `patient/MedicationStatement.read`, and `patient/Medication.read`: request read access to those resource types for the selected patient. They do not authorize writes.
+- `patient/Patient.read`, `patient/Observation.read`, `patient/Condition.read`, `patient/MedicationRequest.read`, `patient/MedicationStatement.read`, `patient/MedicationDispense.read`, and `patient/Medication.read`: request read access to those resource types for the selected patient. MedicationDispense access is needed for the completed-dispense search; Medication access lets the app inspect a referenced medication's code. These scopes do not authorize writes.
 - Scopes shown here are requested scopes; the server may grant a different set. The app can make only requests allowed by the resulting token.
 
 Authorization flow:
@@ -134,6 +138,28 @@ Authorization flow:
 3. The server returns the browser to `index.html` with an authorization code and state. The redirect URI is `index.html`.
 4. `FHIR.oauth2.ready()` in `index.html` lets `fhirclient` validate the returned state, exchange the authorization code for an access token when needed, and restore the authorized client session.
 5. The app uses that client for `client.patient.read()` and patient-scoped FHIR searches. The library attaches the access token to authorized FHIR requests; app code does not manually copy or log the token.
+
+The calls in the app are:
+
+```js
+// launch.html
+FHIR.oauth2.authorize({
+  clientId: "my_web_app",
+  scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/MedicationStatement.read patient/MedicationDispense.read patient/Medication.read",
+  redirectUri: "index.html",
+  iss: fhirBaseUrl
+});
+
+// index.html
+FHIR.oauth2.ready()
+  .then(function (client) {
+    return client.patient.read().then(function (patient) {
+      // The app uses patient.id for its patient-scoped FHIR searches.
+    });
+  });
+```
+
+`authorize()` starts SMART authorization with the entered FHIR server URL and requested settings. After the server redirects to `index.html`, `ready()` restores the authorized client session; the client library handles the code/token exchange and attaches the token to subsequent FHIR requests.
 
 ## Responsible development
 
@@ -176,3 +202,8 @@ The app calculates 10-year base-model estimates only; it does not calculate the 
 - Khan SS, Coresh J, Pencina MJ, et al. Novel Prediction Equations for Absolute Risk Assessment of Total Cardiovascular Disease Incorporating Cardiovascular-Kidney-Metabolic Health. *Circulation*. 2023, 148(24), 1982–2004. [DOI](https://doi.org/10.1161/CIR.0000000000001191)
 - [AHA diet and lifestyle recommendations](https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/aha-diet-and-lifestyle-recommendations)
 - [CDC adult physical activity guidance](https://www.cdc.gov/physical-activity-basics/guidelines/adults.html)
+
+
+## Requirement 6: Not applicable
+
+This app is designed for clinicians, not for patients to use directly, and its QR code opens general dietary and activity guidance only. It does not create an IPS, SMART Health Link, or QR-based workflow for patients to share their health information, so the optional “Kill the Clipboard” requirement does not apply.
