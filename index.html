@@ -27,6 +27,7 @@
     .results { margin: 0; padding: 0; list-style: none; }
     .results li { display: grid; grid-template-columns: minmax(7rem, 0.8fr) minmax(0, 1.5fr); gap: 0.25rem 1rem; padding: 0.9rem 0; border-top: 1px solid #e0ebf2; }
     .results li:first-child { border-top: 0; padding-top: 0; }
+    #sex-source-note { display: block; margin-top: 0.2rem; color: #506d80; font-size: 0.85rem; }
     .result-label { color: #244d67; font-weight: 750; }
     .result-value { color: #183b52; font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
     .result-date { grid-column: 2; color: #506d80; font-size: 0.9rem; }
@@ -88,7 +89,7 @@
       <h2 id="patient-heading">Patient</h2>
       <dl>
         <dt>Sex assigned at birth</dt>
-        <dd id="sex-at-birth"></dd>
+        <dd><span id="sex-at-birth"></span><small id="sex-source-note" hidden>Proxy used: Patient.gender is shown because sex assigned at birth was not recorded.</small></dd>
         <dt>Birth date</dt>
         <dd id="birth-date"></dd>
         <dt>ZIP code</dt>
@@ -254,7 +255,9 @@
     function showPatient(patient) {
       document.getElementById("record").hidden = false;
       document.getElementById("name").textContent = formatName(patient);
-      document.getElementById("sex-at-birth").textContent = formatBirthSex(patient);
+      var sexInfo = patientSexInfo(patient);
+      document.getElementById("sex-at-birth").textContent = sexInfo.value;
+      document.getElementById("sex-source-note").hidden = sexInfo.source !== "gender-proxy";
       document.getElementById("birth-date").textContent = patient.birthDate || "Not recorded";
       document.getElementById("postal-code").textContent = formatPostalCode(patient);
       document.getElementById("age").textContent = formatAge(patient.birthDate);
@@ -278,23 +281,36 @@
 
     // US Core represents sex assigned at birth as a valueCode extension on Patient.
     // Walkthrough: Read the US Core birth-sex extension used for the model's sex input.
-    function formatBirthSex(patient) {
+    function patientSexInfo(patient) {
       var extensions = Array.isArray(patient.extension) ? patient.extension : [];
       var birthSex = extensions.find(function (extension) {
         return extension.url === "http://hl7.org/fhir/us/core/StructureDefinition/us-core-birthsex";
       });
       var value = birthSex && birthSex.valueCode;
-      if (!value) {
-        return "Not recorded";
+      if (value) {
+        var normalizedValue = String(value).trim().toLowerCase();
+        if (normalizedValue === "m" || normalizedValue === "male") {
+          return { value: "Male", source: "birth-sex-extension" };
+        }
+        if (normalizedValue === "f" || normalizedValue === "female") {
+          return { value: "Female", source: "birth-sex-extension" };
+        }
+        return { value: String(value).charAt(0).toUpperCase() + String(value).slice(1), source: "birth-sex-extension" };
       }
-      var normalizedValue = String(value).trim().toLowerCase();
-      if (normalizedValue === "m" || normalizedValue === "male") {
-        return "Male";
+
+      var gender = String(patient.gender || "").trim().toLowerCase();
+      if (gender === "male") {
+        return { value: "Male", source: "gender-proxy" };
       }
-      if (normalizedValue === "f" || normalizedValue === "female") {
-        return "Female";
+      if (gender === "female") {
+        return { value: "Female", source: "gender-proxy" };
       }
-      return String(value).charAt(0).toUpperCase() + String(value).slice(1);
+      return { value: "Not recorded", source: "missing" };
+    }
+
+    // Keep the value used by PREVENT calculations in the format expected downstream.
+    function formatBirthSex(patient) {
+      return patientSexInfo(patient).value;
     }
 
     // This calculates age from a complete birth date for the PREVENT age-range check.
