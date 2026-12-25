@@ -1,40 +1,152 @@
-# PREVENT Patient Review App
+# Risk Score Calculator App
 
-A provider-facing SMART on FHIR application that brings patient information together for risk score calculation. Providers can review the displayed record, confirm that the information and primary-prevention context are appropriate, and calculate 10-year PREVENT score estimates. This application generates a QR code with lifestyle recommendations that a provider can share with the patient after calculating their risk score. This application uses only synthetic patient data. Please note that PREVENT is used for illustrative purposes only and this application is not associated with or endorsed by the American Heart Association. This application was created as part of an educational practice opportunity.
-Link to application: https://sgearhart12.github.io/FHIR-app/
-Link to repository: https://github.com/sgearhart12/FHIR-app/tree/main
-
-## Launch instructions
-To launch the application, open https://sgearhart12.github.io/FHIR-app/. Because you will need specific synthetic data to run the application, please enter https://launch.smarthealthit.org/v/r4/sim/WzIsIjUyMTY3NzEiLCIiLCJBVVRPIiwwLDAsMCwiIiwiIiwiIiwiIiwiIiwiIiwiIiwwLDEsIiJd/fhir into the app launcher. Approve the requested permissions. Select any practitioner to view patient "John Smith" and review his calculated risk score. 
-
-## Overview
-This application is designed to automate patient risk score calculations, eliminating the need for providers to perform manual calculations or enter patient information into external risk calculator portals. In future iterations, the application may support the generation and documentation of standardized clinical codes, including LOINC, SNOMED CT, and ICD-10-CM, to represent risk assessment results within the patient's electronic health record. This functionality could enable population-level risk stratification, longitudinal tracking, and clinical research.
+A browser-based clinical demonstration for reviewing one authorized patient's FHIR record and calculating 10-year PREVENT estimates for total CVD, ASCVD and heart failure. It is a read-only prototype for synthetic-data demos.
 
 ## FHIR resources and elements
 
-- Patient heading and demographics, including age, sex assigned at birth and postal code when recorded. If the birth-sex extension is missing or has no usable male/female value, `Patient.gender` may be shown as a clearly labeled proxy. The display can show male, female, other or unknown; only male/female values are passed to PREVENT.
-- Recent height, weight, BMI, blood pressure, cholesterol and eGFR results, with supported unit conversions and calendar dates.
-- Adult BMI categories with color labels, plus visual indicators for selected measurements outside the app's ideal ranges.
-- Recorded diabetes history, smoking status, lipid-lowering therapy and antihypertensive indicators.
-- A review checkbox and calculation button for total CVD, ASCVD and heart failure estimates.
-- A patient guidance QR code after submission, including when missing inputs prevent calculation. The linked page provides general dietary and physical activity guidance.
-- PREVENT attribution and linked references at the bottom of the app.
+| Resource | FHIR elements used | Constraints applied |
+| --- | --- | --- |
+| **Patient** | `id`, `name`, `birthDate`, `gender`, the US Core birth-sex extension, and `address.postalCode` | The authorized Patient is read first. The birth-sex extension is preferred; if it has no usable M/F value, the app displays a recognized `Patient.gender` as a clearly labeled proxy. Only Male/Female can be passed to PREVENT. The home address postal code is preferred, with another address used if no home postal code exists. Age is calculated from `birthDate`; PREVENT supports ages 30–79. |
+| **Observation** | `code.coding`, `status`, `effectiveDateTime` (fallback `issued`), `valueQuantity`, `component`, and `valueCodeableConcept` | Measurement searches are patient-scoped and code-filtered. The newest matching measurement is displayed, with no general measurement lookback. Only final, amended or corrected observations with a usable date and supported numeric units are eligible for PREVENT inputs. Smoking observations have a one-year lookback. |
+| **Condition** | `code.coding`, `verificationStatus.coding`, `abatementDateTime` | Diabetes counts only when a configured SNOMED or ICD-10 code matches, verification is `confirmed`, and `abatementDateTime` is absent. |
+| **MedicationRequest** | `status`, `dispenseRequest.validityPeriod`, `medicationCodeableConcept` or `medicationReference` | Only `completed` requests with a validity period overlapping the past six months count. A start is required; a missing end is treated as ongoing. |
+| **MedicationStatement** | `status`, `medicationCodeableConcept` or `medicationReference` | Only `active` statements count. There is no date cutoff for this status. |
+| **MedicationDispense** | `status`, `whenHandedOver`, `medicationCodeableConcept` or `medicationReference` | Only `completed` dispenses handed over within the past six months count. |
+| **Medication** | `code.coding`, reached through a medication reference | The app resolves referenced Medication resources to check their RxNorm code; it does not run a separate Medication search. |
 
-## How the data is used
+### Observation codes
 
-| FHIR resource | Use |
-| --- | --- |
-| Patient | Name, birth date, age, postal code and sex assigned at birth when available; `Patient.gender` is shown as a clearly labeled proxy when the birth-sex extension is missing or has no usable male/female value |
-| Observation | Recent measurements and coded smoking responses |
-| Condition | Matching diabetes codes on confirmed conditions without abatementDateTime |
-| MedicationRequest | Completed requests with a `dispenseRequest.validityPeriod` overlapping the past six months |
-| MedicationStatement | Active medication-code matching |
+The main patient-scoped Observation search requests these LOINC codes:
 
-| MedicationDispense | Completed dispenses handed over within the past six months |
+- Total cholesterol: `2093-3`
+- Height: `8302-2`
+- Weight: `29463-7`
+- BMI: `39156-5`
+- Blood-pressure panel: `85354-9`
+- Systolic and diastolic blood pressure: `8480-6`, `8462-4`
+- HDL and LDL cholesterol: `2085-9`, `13457-7`
+- eGFR: `96591-3`, `78006-4`, `50210-4`, `96592-1`, `50384-7`, `98979-8`, `77147-7`, `62238-1`, `48643-1`, `50044-7`, `88293-6`, `98980-6`, `94677-2`, `102097-3`, `88294-4`, `48642-3`
 
-The diabetes indicator only counts a matching diagnosis code when Condition.verificationStatus is confirmed and abatementDateTime is absent. The app selects recent measurement results using the dates in the records. BMI can be calculated from height and weight when a usable BMI observation is unavailable. The displayed total cholesterol can be calculated from HDL and LDL when their dates match. PREVENT uses a recorded total cholesterol measurement.
+A separate smoking search uses LOINC `63611-8`, restricted to dates within the last year. The app recognizes response `LA33-6` as Yes for current cigarette use. No coded response is shown as “Not recorded”; other returned coded responses are shown as No. PREVENT needs a latest, usable yes/no response from that period.
 
-The smoking indicator displays a one-year lookback. The PREVENT calculation uses the latest usable cigarette response recorded within the past year. The LOINC 63611-8 question itself asks about cigarette use in the previous 30 days. Medication and diagnosis indicators depend on the configured code lists and available records. Medication therapy flags also count completed dispenses handed over within the past six months. Completed MedicationRequests count when their `dispenseRequest.validityPeriod` overlaps that same window; a missing end date is treated as ongoing, while a missing start date does not qualify.
+## How the data are used
+
+The examples below use `{FHIR-base}` for the FHIR server base URL and `{patient-id}` for the patient returned by SMART authorization. The FHIR client follows paginated Bundles for searches. The app reads only the resources it requests for that patient; it does not display the full patient chart.
+
+### Patient
+
+After authorization, the app calls the client library's patient read, equivalent to:
+
+```http
+GET {FHIR-base}/Patient/{patient-id}
+```
+
+It displays the name, birth date, age, sex assigned at birth (or the labeled gender proxy), and postal code. Missing demographics display as “Not recorded.” If this read fails, the app asks the user to sign in again and does not proceed with the patient record.
+
+### Observations
+
+The measurement request is equivalent to:
+
+```http
+GET {FHIR-base}/Observation?patient={patient-id}&code=2093-3,8302-2,29463-7,39156-5,85354-9,8480-6,8462-4,2085-9,13457-7,...
+```
+
+It reads Bundle entries, finds the newest matching code, and displays available results with a date. Blood pressure can come from a `85354-9` panel's `8480-6` and `8462-4` components or from separate systolic/diastolic Observations.
+
+BMI uses LOINC `39156-5` when a usable value is available. Otherwise, it is calculated from height and weight after supported unit conversion: kg/m² = kg ÷ m². Total cholesterol displays a direct `2093-3` result when available; otherwise the display can sum HDL and LDL only when their calendar dates and units match. **PREVENT itself requires a measured total-cholesterol Observation**; the display-only HDL + LDL fallback does not supply its calculator input.
+
+eGFR uses the newest result matching any listed eGFR code. Numeric values are converted from supported units for the calculator. A missing or unsupported value displays “Not recorded” and can make the affected score unavailable.
+
+The separate smoking request is equivalent to:
+
+```http
+GET {FHIR-base}/Observation?patient={patient-id}&code=http://loinc.org|63611-8&date=ge{one-year-cutoff}&_count=100
+```
+
+The UI shows Yes for response `LA33-6`, No for another returned coded response, and “Not recorded” if no coded response is found. For PREVENT, the latest final/amended/corrected response with a valid date in the past year must resolve to yes or no. If this request fails, the UI shows “Not available.”
+
+If the main Observation request fails, the app shows an error that recent results could not be loaded while keeping patient identity visible. If only some matching results are returned, those results are displayed and other fields stay “Not recorded.”
+
+### Conditions
+
+```http
+GET {FHIR-base}/Condition?patient={patient-id}&_count=200
+```
+
+The app follows pages and looks for configured diabetes diagnosis codes. It requires `verificationStatus.coding` with the standard condition-ver-status system and code `confirmed`, and no `abatementDateTime`. A match displays “Yes”; no match displays “No.” This is a code-search result, not proof that a patient does or does not have diabetes. A failed search displays “Not available.”
+
+The SNOMED and ICD-10 code sets are maintained in `index.html` as `DIABETES_DIAGNOSIS_CODES` and `ICD10_SYSTEMS`.
+
+### Medication records
+
+The medication searches are equivalent to:
+
+```http
+GET {FHIR-base}/MedicationRequest?patient={patient-id}&status=completed&_count=100
+GET {FHIR-base}/MedicationStatement?patient={patient-id}&status=active&_count=100
+GET {FHIR-base}/MedicationDispense?patient={patient-id}&status=completed&whenhandedover=ge{six-month-cutoff}&_count=100
+```
+
+MedicationRequest records count only when `dispenseRequest.validityPeriod.start` is present and the period overlaps the previous six months. Active MedicationStatements count without a date limit. Completed MedicationDispenses count only when `whenHandedOver` falls in the previous six months. The medication code can be inline in `medicationCodeableConcept` or resolved from `medicationReference` to a Medication resource.
+
+The lipid-lowering and antihypertensive indicators match medication codes against the RxNorm sets `LIPID_LOWERING_RXNORM_CODES` and `ANTIHYPERTENSIVE_RXNORM_CODES` in `index.html`. A completed medication search with no matching code displays No. A failed required medication query displays “Not available.” The MedicationDispense request is caught separately; if it fails, the app continues without its results.
+
+**Known scope limitation:** the current SMART scope string does not request `patient/MedicationDispense.read`, although the code attempts that search. A server that enforces scopes may deny it. The app does not currently guarantee access to dispense records.
+
+The PREVENT statin input is Yes/No only when medication evidence can be classified. With no qualifying medication records or an unclassifiable medication, the statin input remains unknown, so CVD and ASCVD estimates can be unavailable. Heart-failure calculation does not require statin use.
+
+### Missing data, partial records and score limits
+
+- Individual missing values show “Not recorded”; a failed supporting search can show “Not available.”
+- A “No” result means no matching code was found in the records and time window the app searched.
+- Present parts of the record remain visible when other values are missing. The app does not fill gaps with guesses, except for the documented BMI calculation and display-only total-cholesterol sum.
+- The provider sees an unavailable message for an estimate when its required input is missing or outside the supported range. Required inputs include male/female model sex, age 30–79, systolic blood pressure 90–200 mmHg, eGFR 15–140 mL/min/1.73 m², and diabetes, smoking and antihypertensive yes/no values. CVD and ASCVD additionally require measured total cholesterol 130–320 mg/dL, HDL 20–100 mg/dL and below total cholesterol, plus a classifiable statin yes/no value. Heart failure requires BMI 18.5–39.9 kg/m². The app calculates 10-year base-model estimates only.
+- The patient-guidance QR code is still offered after calculation is attempted, including when a score is unavailable. It contains the guidance page URL only, not the patient record or score.
+
+## SMART workflow and settings
+
+The browser app uses the SMART JavaScript client library **`fhirclient@3.0.1`**, loaded from jsDelivr in `launch.html`. It is a public browser client; the app has no client secret.
+
+| Setting | Current value | What it does |
+| --- | --- | --- |
+| FHIR version/server | SMART Health IT R4 sandbox by default; the sign-in page also accepts a FHIR base URL copied from SMART Launcher | Identifies the FHIR server. SMART discovery reads that server's authorization configuration. |
+| Client ID | `my_web_app` | Identifies this app to the SMART server. It is public and is not a password or access token. |
+| Launch type | Default launch options are patient standalone; a SMART Launcher-generated URL can represent another supported launch setup | Determines how the server establishes the user and patient context. |
+| Redirect URI | `index.html` | Receives the browser after SMART authorization. It must be allowed by the server's client configuration. |
+| Scopes | `launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/MedicationStatement.read patient/Medication.read` | Requests patient context, identity claims and read access to the listed patient resources. No write scopes are requested. |
+
+Scope meanings:
+
+- `launch/patient`: asks the standalone server to establish a Patient context.
+- `openid` and `fhirUser`: request the authenticated user's identity information.
+- `patient/Patient.read`, `patient/Observation.read`, `patient/Condition.read`, `patient/MedicationRequest.read`, `patient/MedicationStatement.read`, and `patient/Medication.read`: request read access to those resource types for the selected patient. They do not authorize writes.
+- Scopes shown here are requested scopes; the server may grant a different set. The app can make only requests allowed by the resulting token.
+
+Authorization flow:
+
+1. The user selects a launch type and patient in SMART Launcher if desired, then pastes its generated FHIR base URL into the sign-in page. The form validates the URL and calls `FHIR.oauth2.authorize()`.
+2. `fhirclient` discovers SMART authorization and token endpoints from the server's SMART configuration and starts the OAuth authorization-code flow. The browser moves to the SMART server for sign-in and authorization.
+3. The server returns the browser to `index.html` with an authorization code and state. The redirect URI is `index.html`.
+4. `FHIR.oauth2.ready()` in `index.html` lets `fhirclient` validate the returned state, exchange the authorization code for an access token when needed, and restore the authorized client session.
+5. The app uses that client for `client.patient.read()` and patient-scoped FHIR searches. The library attaches the access token to authorized FHIR requests; app code does not manually copy or log the token.
+
+## Responsible development
+
+The default demo data comes from the public SMART Health IT R4 sandbox and is synthetic. The sign-in page can also connect to another FHIR server selected through SMART Launcher; use synthetic test records for demos and recordings. Public test servers are shared and may reset or expose test records to other developers.
+
+The app requests patient-scoped read access for the listed resource types. It has no write scopes and does not create or update FHIR records. It retrieves only the Patient, matching observations, matching conditions and medication records described above, not the patient's complete chart. The SMART server can grant less access than requested; a denied or unsupported search can lead to “Not available” or missing data.
+
+The client ID in the source is public configuration, not a secret. The repository contains no client secret, password or access token. Users enter credentials on the SMART authorization server; this app does not ask for or store their password. `fhirclient` manages the authorization response and token at runtime in the browser.
+
+For demos and recordings, use synthetic records only. Start recording after sign-in has returned to the app, and keep passwords, authorization callback URLs/codes, browser storage, developer tools and any access tokens out of the recording. Sign out before sharing a browser session. Do not commit credentials, tokens, or private server configuration to GitHub.
+
+## Using the app
+
+1. Open `launch.html` and connect to a SMART FHIR server.
+2. Review the patient information, recent results and clinical indicators.
+3. Confirm the review and primary-prevention context, then select **Calculate 10-year risk**.
+4. Review each estimate or its unavailable message.
+5. Scan the QR code or open the patient guidance link to view general recommendations.
 
 ## Files
 
@@ -49,11 +161,9 @@ The smoking indicator displays a one-year lookback. The PREVENT calculation uses
 
 ## Limitations and responsible use
 
-Use fictional patient data for demonstrations. This prototype has not been validated for clinical deployment. Estimates depend on the completeness, units, dates and coding of the available records. Missing or out-of-range inputs can make a score unavailable.
+This is a demonstration prototype and has not been validated for clinical deployment. Estimates depend on the completeness, dates, units and coding of available records. Use synthetic data for demonstrations. A “No” from a code search means no matching record was found, not that a clinical condition or therapy is definitively absent. Review the record and verify results against the [American Heart Association PREVENT calculator](https://professional.heart.org/en/guidelines-and-statements/prevent-calculator) before clinical use.
 
-A “No” from a code search means no matching record was found. Review the clinical history and medication list before relying on the result. PREVENT estimates are intended for primary prevention. The app currently calculates 10-year base-model estimates and does not calculate 30-year risk.
-
-Verify results against the [American Heart Association PREVENT calculator](https://professional.heart.org/en/guidelines-and-statements/prevent-calculator) before any clinical use. Patient guidance is general and should be adapted with the care team.
+The app calculates 10-year base-model estimates only; it does not calculate the PREVENT 30-year estimates. Patient guidance is general and should be adapted with the care team.
 
 ## References
 
