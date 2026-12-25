@@ -4,7 +4,7 @@ A browser-based clinical demonstration that brings FHIR patient information toge
 
 ## Features
 
-- Patient heading and demographics, including age, sex assigned at birth and postal code when recorded. If the birth-sex extension is missing, `Patient.gender` may be shown as a clearly labeled proxy.
+- Patient heading and demographics, including age, sex assigned at birth and postal code when recorded. If the birth-sex extension is missing or has no usable male/female value, `Patient.gender` may be shown as a clearly labeled proxy. The display can show male, female, other or unknown; only male/female values are passed to PREVENT.
 - Recent height, weight, BMI, blood pressure, cholesterol and eGFR results, with supported unit conversions and calendar dates.
 - Adult BMI categories with color labels, plus visual indicators for selected measurements outside the app's ideal ranges.
 - Recorded diabetes history, smoking status, lipid-lowering therapy and antihypertensive indicators.
