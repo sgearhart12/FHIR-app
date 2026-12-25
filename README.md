@@ -27,7 +27,7 @@ The main patient-scoped Observation search requests these LOINC codes:
 - HDL and LDL cholesterol: `2085-9`, `13457-7`
 - eGFR: `96591-3`, `78006-4`, `50210-4`, `96592-1`, `50384-7`, `98979-8`, `77147-7`, `62238-1`, `48643-1`, `50044-7`, `88293-6`, `98980-6`, `94677-2`, `102097-3`, `88294-4`, `48642-3`
 
-A separate smoking search uses LOINC `63611-8`, restricted to dates within the last year. The app recognizes response `LA33-6` as Yes for current cigarette use. No coded response is shown as “Not recorded”; other returned coded responses are shown as No. PREVENT needs a latest, usable yes/no response from that period.
+A separate smoking search uses LOINC `63611-8`, restricted to dates within the last year. The app recognizes response `LA33-6` as Yes for current cigarette use. No coded response is shown as “Not recorded”; other returned coded responses are shown as No. For PREVENT, the latest final, amended or corrected observation in that period must resolve to yes/no from `LA33-6`/`LA32-8` coding or a Boolean `valueBoolean`.
 
 ## How the data are used
 
@@ -89,7 +89,7 @@ GET {FHIR-base}/MedicationDispense?patient={patient-id}&status=completed&whenhan
 
 MedicationRequest records count only when `dispenseRequest.validityPeriod.start` is present and the period overlaps the previous six months. Active MedicationStatements count without a date limit. Completed MedicationDispenses count only when `whenHandedOver` falls in the previous six months. The medication code can be inline in `medicationCodeableConcept` or resolved from `medicationReference` to a Medication resource.
 
-The lipid-lowering and antihypertensive indicators match medication codes against the RxNorm sets `LIPID_LOWERING_RXNORM_CODES` and `ANTIHYPERTENSIVE_RXNORM_CODES` in `index.html`. A completed medication search with no matching code displays No. A failed required medication query displays “Not available.” The MedicationDispense request is caught separately; if it fails, the app continues without its results.
+The app does not issue a separate Medication search. When a medication record contains a `medicationReference` such as `Medication/123`, fhirclient resolves that reference with a request equivalent to `GET {FHIR-base}/Medication/123`; the app then checks `Medication.code.coding`. Inline `medicationCodeableConcept` codes are checked directly. The lipid-lowering and antihypertensive indicators match medication codes against the RxNorm sets `LIPID_LOWERING_RXNORM_CODES` and `ANTIHYPERTENSIVE_RXNORM_CODES` in `index.html`. A completed medication search with no matching code displays No. A failed required medication query displays “Not available.” The MedicationDispense request is caught separately; if it fails, the app continues without its results.
 
 **Known scope limitation:** the current SMART scope string does not request `patient/MedicationDispense.read`, although the code attempts that search. A server that enforces scopes may deny it. The app does not currently guarantee access to dispense records.
 
