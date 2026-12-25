@@ -470,11 +470,12 @@
     // Walkthrough: Count configured codes in active patient records or a recent completed dispense.
     function loadMedicationTherapies(client, patientId) {
       var patientQuery = encodeURIComponent(patientId);
-      // Pull active prescriptions/orders associated with this patient.
-      var requestQuery = "MedicationRequest?patient=" + patientQuery + "&status=active&_count=100";
+      // Pull completed prescriptions/orders for this patient.
+      // Their dispenseRequest.validityPeriod is checked below for six-month overlap.
+      var requestQuery = "MedicationRequest?patient=" + patientQuery + "&status=completed&_count=100";
       // Pull active medication-use statements associated with this patient.
       var statementQuery = "MedicationStatement?patient=" + patientQuery + "&status=active&_count=100";
-      // Calculate the six-month calendar cutoff for the dispense search.
+      // Calculate the six-month calendar cutoff for request and dispense period checks.
       var now = new Date();
       var sixMonthsAgo = new Date(now.getTime());
       sixMonthsAgo.setDate(1);
@@ -508,8 +509,9 @@
           return [];
         })
       ]).then(function (responses) {
-        // The first two responses are medication requests/statements. The third is dispenses.
-        var medications = [];
+        // Separate completed requests, active statements, and completed dispenses.
+        var completedRequests = [];
+        var statements = [];
         var dispenses = [];
         responses.forEach(function (response, index) {
           var bundles = Array.isArray(response) ? response : [response];
@@ -517,18 +519,29 @@
             var entries = bundle && Array.isArray(bundle.entry) ? bundle.entry : [];
             entries.forEach(function (entry) {
               if (entry && entry.resource) {
-                if (index === 2) {
-                  dispenses.push(entry.resource);
+                if (index === 0) {
+                  completedRequests.push(entry.resource);
+                } else if (index === 1) {
+                  statements.push(entry.resource);
                 } else {
-                  medications.push(entry.resource);
+                  dispenses.push(entry.resource);
                 }
               }
             });
           });
         });
-        // Keep only active patient orders/statements.
-        var activeMedications = medications.filter(function (medication) {
-          return medication.status === "active";
+        // A completed request counts when its authorized supply period overlaps the window.
+        // A missing end is treated as ongoing. A known start date is required to establish overlap.
+        var recentCompletedRequests = completedRequests.filter(function (request) {
+          var period = request.dispenseRequest && request.dispenseRequest.validityPeriod;
+          if (request.status !== "completed" || !period || !period.start) return false;
+          var start = dateTimestamp(period.start);
+          var end = period.end ? dateTimestamp(period.end) : Infinity;
+          return start > 0 && start <= now.getTime() && end >= sixMonthsAgo.getTime();
+        });
+        // Active statements represent medication-use records still marked active.
+        var activeStatements = statements.filter(function (statement) {
+          return statement.status === "active";
         });
         // whenHandedOver is the dispense event date. Require it to fall inside the window.
         var recentDispenses = dispenses.filter(function (dispense) {
@@ -537,8 +550,8 @@
             && handedOver >= sixMonthsAgo.getTime()
             && handedOver <= now.getTime();
         });
-        // Both active orders/statements and recent completed dispenses can support therapy flags.
-        var qualifyingMedications = activeMedications.concat(recentDispenses);
+        // Recent completed requests, active statements, and recent completed dispenses can support therapy flags.
+        var qualifyingMedications = recentCompletedRequests.concat(activeStatements, recentDispenses);
         // Check each medication's code against the app's RxNorm lists.
         document.getElementById("lipid-lowering-therapy").textContent =
           qualifyingMedications.some(function (medication) {
