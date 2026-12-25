@@ -4,7 +4,7 @@ A browser-based clinical demonstration that brings FHIR patient information toge
 
 ## Features
 
-- Patient heading and demographics, including age, sex assigned at birth and postal code when recorded.
+- Patient heading and demographics, including age, sex assigned at birth and postal code when recorded. If the birth-sex extension is missing, `Patient.gender` may be shown as a clearly labeled proxy.
 - Recent height, weight, BMI, blood pressure, cholesterol and eGFR results, with supported unit conversions and calendar dates.
 - Adult BMI categories with color labels, plus visual indicators for selected measurements outside the app's ideal ranges.
 - Recorded diabetes history, smoking status, lipid-lowering therapy and antihypertensive indicators.
@@ -16,7 +16,7 @@ A browser-based clinical demonstration that brings FHIR patient information toge
 
 | FHIR resource | Use |
 | --- | --- |
-| Patient | Name, birth date, age, postal code and sex assigned at birth when available |
+| Patient | Name, birth date, age, postal code and sex assigned at birth when available; `Patient.gender` is shown as a clearly labeled proxy when the birth-sex extension is missing |
 | Observation | Recent measurements and coded smoking responses |
 | Condition | Matching diabetes codes on confirmed conditions without abatementDateTime |
 | MedicationRequest | Completed requests with a `dispenseRequest.validityPeriod` overlapping the past six months |
