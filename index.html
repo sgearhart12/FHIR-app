@@ -295,20 +295,21 @@
         return { value: "Female", source: "birth-sex-extension" };
       }
 
-      // Missing, unknown or unsupported birth-sex codes allow Patient.gender as a labeled proxy.
+      // Missing, unknown or unsupported birth-sex codes allow any recognized Patient.gender as a labeled display proxy.
       var gender = String(patient.gender || "").trim().toLowerCase();
-      if (gender === "male") {
-        return { value: "Male", source: "gender-proxy" };
-      }
-      if (gender === "female") {
-        return { value: "Female", source: "gender-proxy" };
+      if (gender === "male" || gender === "female" || gender === "other" || gender === "unknown") {
+        return {
+          value: gender.charAt(0).toUpperCase() + gender.slice(1),
+          source: "gender-proxy"
+        };
       }
       return { value: "Not recorded", source: "missing" };
     }
 
     // Keep the value used by PREVENT calculations in the format expected downstream.
     function formatBirthSex(patient) {
-      return patientSexInfo(patient).value;
+      var sexInfo = patientSexInfo(patient);
+      return sexInfo.value === "Male" || sexInfo.value === "Female" ? sexInfo.value : "Not recorded";
     }
 
     // This calculates age from a complete birth date for the PREVENT age-range check.
