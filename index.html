@@ -470,8 +470,11 @@
     // Walkthrough: Count configured codes in active patient records or a recent completed dispense.
     function loadMedicationTherapies(client, patientId) {
       var patientQuery = encodeURIComponent(patientId);
+      // Pull active prescriptions/orders associated with this patient.
       var requestQuery = "MedicationRequest?patient=" + patientQuery + "&status=active&_count=100";
+      // Pull active medication-use statements associated with this patient.
       var statementQuery = "MedicationStatement?patient=" + patientQuery + "&status=active&_count=100";
+      // Calculate the six-month calendar cutoff for the dispense search.
       var now = new Date();
       var sixMonthsAgo = new Date(now.getTime());
       sixMonthsAgo.setDate(1);
@@ -485,8 +488,10 @@
         String(sixMonthsAgo.getMonth() + 1).padStart(2, "0"),
         String(sixMonthsAgo.getDate()).padStart(2, "0")
       ].join("-");
+      // Pull completed dispenses handed over since the six-month cutoff.
       var dispenseQuery = "MedicationDispense?patient=" + patientQuery
         + "&status=completed&whenhandedover=ge" + encodeURIComponent(cutoffDate) + "&_count=100";
+      // Resolve medicationReference so the drug's RxNorm code can be checked.
       return Promise.all([
         client.request(requestQuery, {
           pageLimit: 0,
@@ -503,6 +508,7 @@
           return [];
         })
       ]).then(function (responses) {
+        // The first two responses are medication requests/statements. The third is dispenses.
         var medications = [];
         var dispenses = [];
         responses.forEach(function (response, index) {
@@ -520,16 +526,20 @@
             });
           });
         });
+        // Keep only active patient orders/statements.
         var activeMedications = medications.filter(function (medication) {
           return medication.status === "active";
         });
+        // whenHandedOver is the dispense event date. Require it to fall inside the window.
         var recentDispenses = dispenses.filter(function (dispense) {
           var handedOver = dateTimestamp(dispense.whenHandedOver);
           return dispense.status === "completed"
             && handedOver >= sixMonthsAgo.getTime()
             && handedOver <= now.getTime();
         });
+        // Both active orders/statements and recent completed dispenses can support therapy flags.
         var qualifyingMedications = activeMedications.concat(recentDispenses);
+        // Check each medication's code against the app's RxNorm lists.
         document.getElementById("lipid-lowering-therapy").textContent =
           qualifyingMedications.some(function (medication) {
             return hasMedicationCode(medication, LIPID_LOWERING_RXNORM_CODES);
@@ -566,6 +576,7 @@
       });
     }
 
+    // Read the medication code from the request, statement, dispense, or resolved Medication reference.
     function hasMedicationCode(medicationRecord, codeSet) {
       var medication = medicationRecord.medicationCodeableConcept || medicationRecord.medicationReference;
       if (!medication) {
