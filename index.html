@@ -107,8 +107,8 @@
     <h1 id="name">Patient record</h1>
 
     <section id="signed-out" aria-labelledby="signed-out-heading">
-      <h2 id="signed-out-heading">Sign in to your record</h2>
-      <p>Sign in as the patient to see your record from the SMART sandbox.</p>
+      <h2 id="signed-out-heading">Sign in as a provider</h2>
+      <p>Sign in through the SMART sandbox to review the selected patient's record.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -253,11 +253,13 @@
 
     // ready() completes sign-in and restores saved sessions. The patient read below
     // supplies identity and the authorized patient id used for the Observation search.
+    var restoredClient = false;
     FHIR.oauth2.ready()
       .then(function (client) {
-        document.getElementById("signed-out").hidden = true;
+        restoredClient = true;
         document.getElementById("loading").hidden = false;
         return client.patient.read().then(function (patient) {
+          document.getElementById("signed-out").hidden = true;
           var age = showPatient(patient);
           preventAge = age;
           var birthSex = formatBirthSex(patient);
@@ -273,7 +275,8 @@
       .catch(function (error) {
         document.getElementById("loading").hidden = true;
         if (document.getElementById("record").hidden) {
-          if (cameBackFromAuth) {
+          document.getElementById("signed-out").hidden = false;
+          if (cameBackFromAuth || restoredClient) {
             showError("We could not load the patient record. Please sign in again.");
           }
         } else {
