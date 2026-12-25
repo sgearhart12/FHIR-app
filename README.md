@@ -91,7 +91,7 @@ MedicationRequest records count only when `dispenseRequest.validityPeriod.start`
 
 The app does not issue a separate Medication search. When a medication record contains a `medicationReference` such as `Medication/123`, fhirclient resolves that reference with a request equivalent to `GET {FHIR-base}/Medication/123`; the app then checks `Medication.code.coding`. Inline `medicationCodeableConcept` codes are checked directly. The lipid-lowering and antihypertensive indicators match medication codes against the RxNorm sets `LIPID_LOWERING_RXNORM_CODES` and `ANTIHYPERTENSIVE_RXNORM_CODES` in `index.html`. A completed medication search with no matching code displays No. A failed required medication query displays “Not available.” The MedicationDispense request is caught separately; if it fails, the app continues without its results.
 
-**Known scope limitation:** the current SMART scope string does not request `patient/MedicationDispense.read`, although the code attempts that search. A server that enforces scopes may deny it. The app does not currently guarantee access to dispense records.
+The app requests `patient/MedicationDispense.read` for the completed-dispense search. Whether the server grants that scope depends on its SMART authorization policy; if access is denied or unsupported, the app catches the dispense-search failure and continues without those records.
 
 The PREVENT statin input is Yes/No only when medication evidence can be classified. With no qualifying medication records or an unclassifiable medication, the statin input remains unknown, so CVD and ASCVD estimates can be unavailable. Heart-failure calculation does not require statin use.
 
@@ -113,7 +113,7 @@ The browser app uses the SMART JavaScript client library **`fhirclient@3.0.1`**,
 | Client ID | `my_web_app` | Identifies this app to the SMART server. It is public and is not a password or access token. |
 | Launch type | Default launch options are patient standalone; a SMART Launcher-generated URL can represent another supported launch setup | Determines how the server establishes the user and patient context. |
 | Redirect URI | `index.html` | Receives the browser after SMART authorization. It must be allowed by the server's client configuration. |
-| Scopes | `launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/MedicationStatement.read patient/Medication.read` | Requests patient context, identity claims and read access to the listed patient resources. No write scopes are requested. |
+| Scopes | `launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/MedicationStatement.read patient/MedicationDispense.read patient/Medication.read` | Requests patient context, identity claims and read access to the listed patient resources. No write scopes are requested. |
 
 Scope meanings:
 
