@@ -210,6 +210,8 @@ FHIR.oauth2.ready()
 
 ## Responsible development
 
+This application should not be used in place of clinical decision-making.
+
 The default demo data comes from the public SMART Health IT R4 sandbox and is synthetic. The sign-in page can also connect to another FHIR server selected through SMART Launcher; use synthetic test records for demos and recordings. Public test servers are shared and may reset or expose test records to other developers.
 
 The app requests patient-scoped read access for the listed resource types. It has no write scopes and does not create or update FHIR records. It retrieves only the Patient, matching observations, matching conditions and medication records described above, not the patient's complete chart. The SMART server can grant less access than requested; a denied or unsupported search can lead to “Not available” or missing data.
@@ -217,14 +219,6 @@ The app requests patient-scoped read access for the listed resource types. It ha
 The client ID in the source is public configuration, not a secret. The repository contains no client secret, password or access token. Users enter credentials on the SMART authorization server; this app does not ask for or store their password. `fhirclient` manages the authorization response and token at runtime in the browser.
 
 For demos and recordings, use synthetic records only. Start recording after sign-in has returned to the app, and keep passwords, authorization callback URLs/codes, browser storage, developer tools and any access tokens out of the recording. Sign out before sharing a browser session. Do not commit credentials, tokens, or private server configuration to GitHub.
-
-## Using the app
-
-1. Open `launch.html` and connect to a SMART FHIR server.
-2. Review the patient information, recent results and clinical indicators.
-3. Confirm the review and primary-prevention context, then select **Calculate 10-year risk**.
-4. Review each estimate or its unavailable message.
-5. Scan the QR code or open the patient guidance link to view general recommendations.
 
 ## Files
 
@@ -237,11 +231,6 @@ For demos and recordings, use synthetic records only. Start recording after sign
 | [qrcode.mjs](qrcode.mjs) | QR generation library, with MIT license |
 | [WALKTHROUGH.md](WALKTHROUGH.md) | Beginner-friendly guide to the clinical code |
 
-## Limitations and responsible use
-
-This is a demonstration prototype and has not been validated for clinical deployment. Estimates depend on the completeness, dates, units and coding of available records. Use synthetic data for demonstrations. A “No” from a code search means no matching record was found, not that a clinical condition or therapy is definitively absent. Review the record and verify results against the [American Heart Association PREVENT calculator](https://professional.heart.org/en/guidelines-and-statements/prevent-calculator) before clinical use.
-
-The app calculates 10-year base-model estimates only; it does not calculate the PREVENT 30-year estimates. Patient guidance is general and should be adapted with the care team.
 
 ## References
 
