@@ -16,7 +16,7 @@ A browser-based clinical demonstration that brings FHIR patient information toge
 
 | FHIR resource | Use |
 | --- | --- |
-| Patient | Name, birth date, age, postal code and sex assigned at birth when available; `Patient.gender` is shown as a clearly labeled proxy when the birth-sex extension is missing |
+| Patient | Name, birth date, age, postal code and sex assigned at birth when available; `Patient.gender` is shown as a clearly labeled proxy when the birth-sex extension is missing or has no usable male/female value |
 | Observation | Recent measurements and coded smoking responses |
 | Condition | Matching diabetes codes on confirmed conditions without abatementDateTime |
 | MedicationRequest | Completed requests with a `dispenseRequest.validityPeriod` overlapping the past six months |
