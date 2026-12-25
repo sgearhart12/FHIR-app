@@ -8,7 +8,7 @@ Link to repository: https://github.com/sgearhart12/FHIR-app/tree/main
 To launch the application, open https://sgearhart12.github.io/FHIR-app/. Because you will need specific synthetic data to run the application, please enter https://launch.smarthealthit.org/v/r4/sim/WzIsIjUyMTY3NzEiLCIiLCJBVVRPIiwwLDAsMCwiIiwiIiwiIiwiIiwiIiwiIiwiIiwwLDEsIiJd/fhir into the app launcher. Approve the requested permissions. Select any practitioner to view patient "John Smith" and review his calculated risk score. 
 
 ## Overview
-This application is for providers to use in place of manual calculation of patient risk score and to remove the need to enter information into an external risk calculator web portal. In a future state, the risk score calculator may propose and assign LOINC, SNOMEDCT, or ICD10 codes representing risk score into the patient record, allowing for large scale population health tracking and research. 
+This application is designed to automate patient risk score calculations, eliminating the need for providers to perform manual calculations or enter patient information into external risk calculator portals. In future iterations, the application may support the generation and documentation of standardized clinical codes, including LOINC, SNOMED CT, and ICD-10-CM, to represent risk assessment results within the patient's electronic health record. This functionality could enable population-level risk stratification, longitudinal tracking, and clinical research.
 
 ## FHIR resources and elements
 
