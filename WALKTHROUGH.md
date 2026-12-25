@@ -12,7 +12,7 @@ The app adds a clinical results layout, unit conversions, adult BMI categories, 
 
 A FHIR resource is a structured record. A search can return a Bundle containing multiple resources.
 
-- **Patient** supplies the name, birth date, address postal code and the US Core birth-sex extension when present. `showPatient`, `formatPostalCode` and `formatBirthSex` display these fields. Age is calculated from birth date.
+- **Patient** supplies the name, birth date, address postal code and, when present, the US Core birth-sex extension. `patientSexInfo` uses that extension first. If it is missing, the app may use `Patient.gender` when its value is `male` or `female`; the patient display marks this as a proxy. `showPatient` displays the value and note, while `formatBirthSex` passes the value to the PREVENT calculation. Age is calculated from birth date.
 - **Observation** supplies measurements. `loadObservations` searches for the patient's observations using the configured LOINC codes. `showObservations` and `latestByCode` select recent results for display. Blood pressure may be a panel with components or a systolic observation.
 - **Condition** supplies diagnosis codes. `loadDiabetesHistory` compares them with the app's configured diabetes list. A match counts only when `Condition.verificationStatus` is `confirmed` in the FHIR condition verification status code system and `abatementDateTime` is absent.
 - **MedicationRequest** supplies prescription orders. A completed request counts when its `dispenseRequest.validityPeriod` overlaps the past six months. The app treats a missing end as ongoing and requires a known start date. This period describes when supply was authorized, not proof that the patient took it.
