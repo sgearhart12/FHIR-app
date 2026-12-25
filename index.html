@@ -168,7 +168,7 @@
       <div id="prevent-calculator" hidden>
         <!-- The provider reviews the displayed information before calculating scores. -->
         <h3>10-year risk estimates</h3>
-        <p>Review the patient information above before calculating the scores. PREVENT uses cigarette use within the past 30 days and current statin use. Scores are unavailable when required information is missing.</p>
+        <p>Review the patient information above before calculating the scores. PREVENT uses a cigarette response recorded within the past year and current statin use. Scores are unavailable when required information is missing.</p>
         <form id="prevent-review" class="prevent-form">
           <label class="confirm"><input type="checkbox" id="prevent-confirm" required>
             I have reviewed the patient information and confirmed the patient has no known cardiovascular disease.
@@ -416,12 +416,9 @@
           ? "Not recorded"
           : responseCodes.indexOf("LA33-6") !== -1 ? "Yes" : "No";
         document.getElementById("current-smoker").textContent = display;
-        // PREVENT asks about cigarette use in the past 30 days, as of today.
-        var now = Date.now();
-        var cutoff = now - 30 * 24 * 60 * 60 * 1000;
+        // PREVENT uses the latest usable cigarette response recorded within the past year.
         var recent = recentStatus.filter(function (observation) {
-          var time = dateTimestamp(observationDate(observation));
-          return time >= cutoff && time <= now
+          return isWithinPreviousYear(observation)
             && ["final", "amended", "corrected"].indexOf(observation.status) !== -1;
         }).sort(function (a, b) {
           return dateTimestamp(observationDate(b)) - dateTimestamp(observationDate(a));
