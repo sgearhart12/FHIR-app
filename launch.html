@@ -32,16 +32,16 @@
     <form id="launch-form">
       <label for="fhir-base-url">FHIR server base URL</label>
       <input id="fhir-base-url" name="fhir-base-url" type="url" inputmode="url" autocomplete="url" required>
-      <p class="help">In the SMART Launcher, choose your launch type and patient, then copy its “Server's FHIR Base URL” and paste it here. The default is Provider Standalone Launch on the SMART Health IT R4 sandbox. The provider signs in, then selects a synthetic patient.</p>
+      <p class="help">In the SMART Launcher, choose your launch type and patient, then copy its “Server's FHIR Base URL” and paste it here. The default is Provider Standalone Launch on the SMART Health IT R4 sandbox. The provider signs in and the default launch opens with John Smith (Patient/5216771) as the selected patient.</p>
       <button id="connect" type="submit">Continue to SMART sign-in</button>
     </form>
     <p id="error" role="alert" aria-live="polite"></p>
   </main>
   <script>
-    // Provider standalone against the SMART Health IT R4 sandbox by default.
-    // The clinician signs in, then launch/patient supplies the selected patient context.
+    // Provider standalone by default, with John Smith selected for the SMART sandbox demo.
+    // The provider signs in; launch/patient supplies Patient/5216771 as context.
     var launchOptions = [
-      2, "", "", "AUTO",
+      2, "5216771", "", "AUTO",
       0, 0, 0,
       "", "", "", "", "", "", "",
       0, 1, ""
