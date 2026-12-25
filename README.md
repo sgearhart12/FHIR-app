@@ -9,7 +9,7 @@ This is a clinician-facing demonstration app for reviewing a patient's FHIR data
 ## Launch Instructions
 Repository: https://github.com/sgearhart12/FHIR-app
 Launch: https://sgearhart12.github.io/FHIR-app/
-To launch the application, open https://sgearhart12.github.io/FHIR-app/. Because you will need specific synthetic data to run the application, please enter https://launch.smarthealthit.org/v/r4/sim/WzIsIjUyMTY3NzEiLCIiLCJBVVRPIiwwLDAsMCwiIiwiIiwiIiwiIiwiIiwiIiwiIiwwLDEsIiJd/fhir into the app launcher. Approve the requested permissions. Select any practitioner to view patient "John Smith" and review his calculated risk score.
+To launch the application, open https://sgearhart12.github.io/FHIR-app/ and select **Sign in**. The sign-in page defaults to a Provider Standalone Launch on the SMART Health IT R4 sandbox, with John Smith (Patient/5216771) supplied as the patient context. Continue to SMART sign-in, select a practitioner if prompted, and approve the requested permissions.
 
 ## FHIR resources and elements
 
