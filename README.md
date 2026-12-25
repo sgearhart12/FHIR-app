@@ -18,10 +18,10 @@ A browser-based clinical demonstration that brings FHIR patient information toge
 | --- | --- |
 | Patient | Name, birth date, age, postal code and sex assigned at birth when available |
 | Observation | Recent measurements and coded smoking responses |
-| Condition | Diabetes diagnosis-code matching |
+| Condition | Matching diabetes codes on confirmed conditions without abatementDateTime |
 | MedicationRequest and MedicationStatement | Active medication-code matching |
 
-The app selects recent results using the dates in the records. BMI can be calculated from height and weight when a usable BMI observation is unavailable. The displayed total cholesterol can be calculated from HDL and LDL when their dates match. PREVENT uses a recorded total cholesterol measurement.
+The diabetes indicator only counts a matching diagnosis code when Condition.verificationStatus is confirmed and abatementDateTime is absent. The app selects recent measurement results using the dates in the records. BMI can be calculated from height and weight when a usable BMI observation is unavailable. The displayed total cholesterol can be calculated from HDL and LDL when their dates match. PREVENT uses a recorded total cholesterol measurement.
 
 The smoking indicator displays a one-year lookback. The PREVENT calculation uses a response about cigarette use within the past 30 days. Medication and diagnosis indicators depend on the configured code lists and available records.
 
