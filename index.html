@@ -327,8 +327,8 @@
       "urn:oid:2.16.840.1.113883.6.90"
     ];
 
-    // This checks every available Condition page for the listed diabetes diagnosis codes.
-    // Walkthrough: Check Condition resources for the diabetes codes configured in this app.
+    // This checks all Condition pages for a matching code on a confirmed condition without abatementDateTime.
+    // Walkthrough: Check confirmed, non-abated Condition resources against the configured diabetes codes.
     function loadDiabetesHistory(client, patientId) {
       var query = "Condition?patient=" + encodeURIComponent(patientId) + "&_count=200";
       return client.request(query, { pageLimit: 0 }).then(function (response) {
@@ -346,6 +346,20 @@
     }
 
     function hasDiabetesDiagnosis(condition) {
+      var verificationCodings = condition && condition.verificationStatus
+        && Array.isArray(condition.verificationStatus.coding)
+        ? condition.verificationStatus.coding
+        : [];
+      var isConfirmed = verificationCodings.some(function (coding) {
+        return coding && coding.system === "http://terminology.hl7.org/CodeSystem/condition-ver-status"
+          && coding.code === "confirmed";
+      });
+      var hasAbatementDateTime = condition && condition.abatementDateTime !== undefined
+        && condition.abatementDateTime !== null;
+      if (!isConfirmed || hasAbatementDateTime) {
+        return false;
+      }
+
       var codings = condition && condition.code && Array.isArray(condition.code.coding)
         ? condition.code.coding
         : [];
