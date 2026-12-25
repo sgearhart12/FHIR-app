@@ -167,7 +167,7 @@ The browser app uses the SMART JavaScript client library **`fhirclient@3.0.1`**,
 | --- | --- | --- |
 | FHIR version/server | SMART Health IT R4 sandbox by default; the sign-in page also accepts a FHIR base URL copied from SMART Launcher | Identifies the FHIR server. SMART discovery reads that server's authorization configuration. |
 | Client ID | `my_web_app` | Identifies this app to the SMART server. It is public and is not a password or access token. |
-| Launch type | Default launch options are patient standalone; a SMART Launcher-generated URL can represent another supported launch setup | Determines how the server establishes the user and patient context. |
+| Launch type | Default launch options are provider standalone; a SMART Launcher-generated URL can represent another supported launch setup | Determines how the server establishes the user and patient context. |
 | Redirect URI | `index.html` | Receives the browser after SMART authorization. It must be allowed by the server's client configuration. |
 | Scopes | `launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/MedicationStatement.read patient/MedicationDispense.read patient/Medication.read` | Requests patient context, identity claims and read access to the listed patient resources. No write scopes are requested. |
 
