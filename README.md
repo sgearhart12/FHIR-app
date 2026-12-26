@@ -105,44 +105,28 @@ The patient picker uses the public R4 test server to find the selected ID. SMART
 
 ### Missing data, partial records and score limits
 
-- Individual missing values show “Not recorded”; a failed supporting search can show “Not available.”
-- A “No” result means no matching code was found in the records and time window the app searched.
-- Present parts of the record remain visible when other values are missing. The app does not fill gaps with guesses, except for the documented BMI calculation and display-only total-cholesterol sum.
-- The provider sees an unavailable message for an estimate when its required input is missing or outside the supported range. Required inputs include male/female model sex, age 30–79, systolic blood pressure 90–200 mmHg, eGFR 15–140 mL/min/1.73 m², and diabetes, smoking and antihypertensive yes/no values. CVD and ASCVD additionally require measured total cholesterol 130–320 mg/dL, HDL 20–100 mg/dL and below total cholesterol, plus a classifiable statin yes/no value. Heart failure requires BMI 18.5–39.9 kg/m². The app calculates 10-year base-model estimates only.
-- The patient-guidance QR code is still offered after calculation is attempted, including when a score is unavailable. It contains the guidance page URL only, not the patient record or score.
+- Individual missing values show “Not recorded”; a failed supporting search can show “Not available.” A “No” result means no matching code was found in the records and search window the app checked; it is not proof that the condition or medication is absent from the patient's life.
+- The app keeps returned information visible when another field is missing. It uses these specific fallbacks: if the US Core birth-sex extension does not contain a usable M/F value, a recognized `Patient.gender` is shown as a labeled proxy; BMI can be calculated from height and weight; and total cholesterol can be displayed as HDL + LDL when their dates and units match. The HDL + LDL sum is display-only: PREVENT requires a measured total-cholesterol Observation coded `2093-3`.
+- The app selects the newest matching coded result for display. There is no general lookback limit for measurements; the current-cigarette Observation is limited to the past year. PREVENT uses dated Observations with status `final`, `amended`, or `corrected`.
+- PREVENT estimates are unavailable when required inputs are missing or outside the model's supported ranges. All outcomes need male/female model sex, age 30–79, systolic blood pressure 90–200 mmHg, eGFR 15–140 mL/min/1.73 m², and yes/no inputs for diabetes, smoking, and antihypertensive use. CVD and ASCVD also need measured total cholesterol 130–320 mg/dL, HDL 20–100 mg/dL and below total cholesterol, and a classifiable statin yes/no input. Heart failure also needs BMI 18.5–39.9 kg/m². The app calculates 10-year base-model estimates only.
+- A gender proxy of `other` or `unknown` may be displayed, but is not accepted as a PREVENT model sex. The app does not infer missing clinical values.
+- After calculation is attempted, the patient-guidance QR code is offered even if one or more scores are unavailable. It encodes only the general guidance page URL; it does not include the patient record or score.
 
 ## Requirement 5: Responsible development
 
-This application should not be used in place of clinical decision-making.
+This application is an educational demonstration and should not replace clinical decision-making.
 
-The default demo data comes from the public SMART Health IT R4 sandbox and is synthetic. The sign-in page can also connect to another FHIR server selected through SMART Launcher; use synthetic test records for demos and recordings. Public test servers are shared and may reset or expose test records to other developers.
+### Synthetic data and access
 
-The app requests patient-scoped read access for the listed resource types. It has no write scopes and does not create or update FHIR records. It retrieves only the Patient, matching observations, matching conditions and medication records described above, not the patient's complete chart. The SMART server can grant less access than requested; a denied or unsupported search can lead to “Not available” or missing data.
+The patient picker searches the public SMART Health IT R4 FHIR server at `https://r4.smarthealthit.org`; SMART authorization and the app's FHIR requests then use the SMART Launcher simulation URL generated for the selected patient. The optional `john-smith-upload.ps1` script sends a synthetic John Smith Patient, Observations, Condition, and MedicationStatements to the public R4 server so he can appear in the picker. The app can also be used with other available synthetic patients without running the script. Public sandbox data can be shared with other developers and may be reset. The upload script uses POST, so running it again before a reset may create duplicate records.
 
-The client ID in the source is public configuration, not a secret. The repository contains no client secret, password or access token. Users enter credentials on the SMART authorization server; this app does not ask for or store their password. `fhirclient` manages the authorization response and token at runtime in the browser.
+### Secret protection and limitations
 
-For demos and recordings, use synthetic records only. Start recording after sign-in has returned to the app, and keep passwords, authorization callback URLs/codes, browser storage, developer tools and any access tokens out of the recording. Sign out before sharing a browser session. Do not commit credentials, tokens, or private server configuration to GitHub.
+The browser app requests patient-scoped read access only. It does not create or update FHIR resources; the separate demo setup script is the only repository file that writes data, and it writes synthetic records to the public test server. The app reads only the selected patient's Patient resource, matching Observations, matching Conditions, and medication records described above, not the complete chart. Servers may grant fewer scopes than requested or deny a resource search; this can leave a field unavailable or missing.
 
-## Files
+The client ID in the source is public configuration, not a secret. The repository contains no client secret, password, or access token. Users enter credentials on the SMART authorization server; the app does not ask for or store their password. `fhirclient` handles the authorization response and token at runtime in the browser. The PowerShell uploader contains no credential or token.
 
-| File | Purpose |
-| --- | --- |
-| [index.html](index.html) | Main page, clinical data display, review form and QR display |
-| [launch.html](launch.html) | Patient-selection page and SMART provider sign-in launch |
-| [prevent.js](prevent.js) | Input validation and sex-specific 10-year PREVENT calculations |
-| [john-smith-upload.ps1](john-smith-upload.ps1) | Optional PowerShell uploader for the synthetic John Smith demo record |
-| [patient-guidance.html](patient-guidance.html) | Mobile-friendly dietary and activity guidance |
-| [qrcode.mjs](qrcode.mjs) | QR generation library, with MIT license |
-| [WALKTHROUGH.md](WALKTHROUGH.md) | Beginner-friendly guide to the clinical code |
-
-
-## References
-
-- Khan SS, Matsushita K, Sang Y, et al. Development and Validation of the American Heart Association’s PREVENT Equations. *Circulation*. 2024, 149(6), 430–449. [DOI](https://doi.org/10.1161/CIRCULATIONAHA.123.067626)
-- Khan SS, Coresh J, Pencina MJ, et al. Novel Prediction Equations for Absolute Risk Assessment of Total Cardiovascular Disease Incorporating Cardiovascular-Kidney-Metabolic Health. *Circulation*. 2023, 148(24), 1982–2004. [DOI](https://doi.org/10.1161/CIR.0000000000001191)
-- [AHA diet and lifestyle recommendations](https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/aha-diet-and-lifestyle-recommendations)
-- [CDC adult physical activity guidance](https://www.cdc.gov/physical-activity-basics/guidelines/adults.html)
-
+For demos and recordings, use synthetic records only. Start recording after sign-in has returned to the app, and keep passwords, authorization callback URLs/codes, browser storage, developer tools, and access tokens out of the recording. Sign out before sharing a browser session. Do not commit credentials, tokens, or private server configuration to GitHub.
 
 ## Requirement 6: Not applicable
 
