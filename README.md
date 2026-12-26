@@ -8,13 +8,30 @@ This is a clinician-facing demonstration app for reviewing a patient's FHIR data
 
 ## Launch instructions
 
-1. Open the app: [https://sgearhart12.github.io/FHIR-app/](https://sgearhart12.github.io/FHIR-app/).
-2. Select **Sign in**. This opens the app's sign-in page.
-3. Leave the prefilled FHIR server base URL as-is. It configures the SMART Health IT FHIR R4 sandbox for **Provider Standalone Launch** and does not pin a patient ID. The client ID and read scopes are already configured; you do not need to enter a client ID, client secret, password, or token in the app.
-4. Select **Continue to SMART sign-in**. Sign in as a provider, select an available synthetic patient when the sandbox presents its patient picker, and approve the requested access.
-5. After authorization, the browser returns to the app. A successful launch shows the selected patient's information, available recent results, and the PREVENT score section. If required clinical data are missing, the relevant result or score is labeled as unavailable.
+The application works with available synthetic patients even if you skip the John Smith setup. John is a prepared demo patient with the measurements and history needed to exercise every PREVENT input.
 
-The SMART Launcher's patient picker shows 10 patients per page and provides navigation to more. The app cannot change that page size; the available patients come from the sandbox and may change when its synthetic data reset. For another setup, choose **Provider Standalone Launch** and FHIR R4 in the SMART Launcher, then paste the launcher's **Server's FHIR Base URL** into the sign-in page.
+### Optional: add John Smith before the demo
+
+1. Download [john-smith-upload.ps1](https://raw.githubusercontent.com/sgearhart12/FHIR-app/main/john-smith-upload.ps1).
+2. Open PowerShell in the folder where you saved it. For the default Downloads folder:
+
+   ```powershell
+   Set-Location "$env:USERPROFILE\Downloads"
+   .\john-smith-upload.ps1
+   ```
+
+3. Look for `201 Created` responses and the new Patient ID in the output. The script sends a synthetic FHIR transaction to `https://r4.smarthealthit.org`, the R4 server used by the app's patient picker. It creates John Smith, measurements, a confirmed diabetes Condition, and active statin and antihypertensive MedicationStatements.
+4. Run the script once. It uses `POST`; running it again before the sandbox resets can create duplicate John Smith records. The public sandbox may periodically reset its data.
+
+### Launch the app
+
+1. Open [https://sgearhart12.github.io/FHIR-app/](https://sgearhart12.github.io/FHIR-app/).
+2. Select **Sign in**, then click **Choose patient**.
+3. In the patient picker, search for **John Smith**, select him, and submit the selection. The picker displays up to 50 patients per page.
+4. Complete the SMART provider sign-in. The browser returns to the app with the selected patient.
+5. A successful launch shows the patient's information, available results, and the PREVENT score section. Review the information, check the confirmation box, and calculate the scores. If required information is unavailable, the corresponding score explains what is missing.
+
+If you skip the John Smith setup, choose another available synthetic patient. The patient picker searches the public SMART Health IT R4 FHIR server; the selected Patient ID is passed into the SMART provider launch. If a listed patient cannot be loaded after sign-in, the SMART simulation may not be able to access that patient's record.
 
 ## Requirement 2: FHIR data retrieval and use
 
@@ -164,11 +181,12 @@ The browser app uses the SMART JavaScript client library **`fhirclient@3.0.1`**,
 
 | Setting | Current value | What it does |
 | --- | --- | --- |
-| FHIR version/server | SMART Health IT R4 sandbox by default; the sign-in page also accepts a FHIR base URL copied from SMART Launcher | Identifies the FHIR server. SMART discovery reads that server's authorization configuration. |
+| Patient picker | SMART patient-browser R4 configuration, with 50 patients per page | Lets the provider search and select a patient ID from the public R4 test server at `https://r4.smarthealthit.org`. |
+| FHIR version/server | R4 SMART Health IT simulation URL built after patient selection: `https://launch.smarthealthit.org/v/r4/sim/{encoded-launch-options}/fhir` | Identifies the protected SMART FHIR endpoint for the authorization flow. The selected patient ID is part of the encoded launch options. |
 | Client ID | `my_web_app` | Identifies this app to the SMART server. It is public and is not a password or access token. |
-| Launch type | Default launch options are provider standalone with no fixed patient ID; `launch/patient` opens the sandbox patient picker. A SMART Launcher-generated URL can override this setup. | Determines how the server establishes the user and patient context. |
-| Redirect URI | `index.html` | Receives the browser after SMART authorization. It must be allowed by the server's client configuration. |
-| Scopes | `launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/MedicationStatement.read patient/MedicationDispense.read patient/Medication.read` | Requests patient context, identity claims and read access to the listed patient resources. No write scopes are requested. |
+| Launch type | Provider standalone, launch option `2`, with the selected patient ID | Starts a provider sign-in with the selected synthetic Patient in context. |
+| Redirect URI | `index.html` | Receives the browser after SMART authorization. |
+| Scopes | `launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/MedicationStatement.read patient/MedicationDispense.read patient/Medication.read` | Requests patient context, identity claims, and read access to the listed patient resources. No write scopes are requested. |
 
 Scope meanings:
 
@@ -179,24 +197,25 @@ Scope meanings:
 
 Authorization flow:
 
-1. The user selects a launch type and patient in SMART Launcher if desired, then pastes its generated FHIR base URL into the sign-in page. The form validates the URL and calls `FHIR.oauth2.authorize()`.
-2. `fhirclient` discovers SMART authorization and token endpoints from the server's SMART configuration and starts the OAuth authorization-code flow. The browser moves to the SMART server for sign-in and authorization.
-3. The server returns the browser to `index.html` with an authorization code and state. The redirect URI is `index.html`.
-4. `FHIR.oauth2.ready()` in `index.html` lets `fhirclient` validate the returned state, exchange the authorization code for an access token when needed, and restore the authorized client session.
-5. The app uses that client for `client.patient.read()` and patient-scoped FHIR searches. The library attaches the access token to authorized FHIR requests; app code does not manually copy or log the token.
+1. The provider clicks **Choose patient**. The external patient browser uses its R4 configuration and returns the selected Patient ID to the app.
+2. `launch.html` puts that ID into provider-standalone launch options and builds the simulation FHIR URL used as `iss`.
+3. `FHIR.oauth2.authorize()` starts SMART authorization with client ID `my_web_app`, the requested scopes, redirect URI `index.html`, and the generated `iss`. The browser goes to the SMART server for provider sign-in.
+4. The SMART server returns the browser to `index.html` with an authorization code and state.
+5. `FHIR.oauth2.ready()` lets `fhirclient` validate the return, exchange the authorization code for an access token when needed, and restore the authorized client session.
+6. The app uses that client for `client.patient.read()` and patient-scoped FHIR searches. The library attaches the access token to FHIR requests; app code does not manually copy or log the token.
 
-The calls in the app are:
+The essential calls are:
 
 ```js
-// launch.html
+// launch.html: after the patient picker returns an ID
 FHIR.oauth2.authorize({
   clientId: "my_web_app",
   scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/MedicationStatement.read patient/MedicationDispense.read patient/Medication.read",
   redirectUri: "index.html",
-  iss: fhirBaseUrl
+  iss: sandboxIss
 });
 
-// index.html
+// index.html: restore authorization and read the selected patient
 FHIR.oauth2.ready()
   .then(function (client) {
     return client.patient.read().then(function (patient) {
@@ -205,7 +224,7 @@ FHIR.oauth2.ready()
   });
 ```
 
-`authorize()` starts SMART authorization with the entered FHIR server URL and requested settings. After the server redirects to `index.html`, `ready()` restores the authorized client session; the client library handles the code/token exchange and attaches the token to subsequent FHIR requests.
+The patient picker uses the public R4 test server to find the selected ID. SMART authorization and subsequent app requests use the generated simulation URL. The PowerShell demo-data script seeds the public R4 server so John can appear in that picker.
 
 ## Requirement 4: Accurate and understandable information
 
@@ -234,8 +253,9 @@ For demos and recordings, use synthetic records only. Start recording after sign
 | File | Purpose |
 | --- | --- |
 | [index.html](index.html) | Main page, clinical data display, review form and QR display |
-| [launch.html](launch.html) | Sign-in page for choosing a SMART FHIR server and starting authorization |
+| [launch.html](launch.html) | Patient-selection page and SMART provider sign-in launch |
 | [prevent.js](prevent.js) | Input validation and sex-specific 10-year PREVENT calculations |
+| [john-smith-upload.ps1](john-smith-upload.ps1) | Optional PowerShell uploader for the synthetic John Smith demo record |
 | [patient-guidance.html](patient-guidance.html) | Mobile-friendly dietary and activity guidance |
 | [qrcode.mjs](qrcode.mjs) | QR generation library, with MIT license |
 | [WALKTHROUGH.md](WALKTHROUGH.md) | Beginner-friendly guide to the clinical code |
