@@ -14,17 +14,50 @@ The application works with available synthetic patients even if you skip the Joh
 
 ### Optional: add John Smith before the demo
 
-While this application will load for patients listed on the SMART FHIR sandbox, I recommend using patient John Smith to explore full functionality. Instructions for generating John Smith are provided here. 
-1. Download [john-smith-upload.ps1](https://raw.githubusercontent.com/sgearhart12/FHIR-app/main/john-smith-upload.ps1).
-2. Open PowerShell in the folder where you saved it. For the default Downloads folder:
+The app works with other patients too. John Smith is a prepared synthetic demo record with values for the PREVENT calculator.
 
+1. Download [john-smith-upload.ps1](https://raw.githubusercontent.com/sgearhart12/FHIR-app/main/john-smith-upload.ps1) to your computer. Your browser will usually save it in the **Downloads** folder.
+
+2. Open PowerShell:
+
+   - **Windows:** Open the **Start** menu, type **PowerShell**, then open **Windows PowerShell**. You do not need to run it as administrator.
+   - **Mac:** Open **Terminal** from Applications > Utilities. Type `pwsh` and press Return. If Terminal says `pwsh` is not found, install PowerShell 7 by following [Microsoft's macOS installation instructions](https://learn.microsoft.com/en-us/powershell/scripting/install/install-powershell-on-macos), then open Terminal and type `pwsh`.
+
+3. In the PowerShell window, go to Downloads:
+
+   **Windows**
    ```powershell
-   Set-Location "$env:USERPROFILE\Downloads"
+   Set-Location "$HOME\Downloads"
+   ```
+
+   **Mac**
+   ```powershell
+   Set-Location "$HOME/Downloads"
+   ```
+
+   If your browser saved the file somewhere else, replace Downloads with the folder where you saved it.
+
+4. Run the script:
+
+   **Windows**
+   ```powershell
    .\john-smith-upload.ps1
    ```
 
-3. Look for `201 Created` responses and the new Patient ID in the output. The script sends a synthetic FHIR transaction to `https://r4.smarthealthit.org`, the R4 server used by the app's patient picker. It creates John Smith, measurements, a confirmed diabetes Condition, and active statin and antihypertensive MedicationStatements.
-4. Run the script once. It uses `POST`; running it again before the sandbox resets can create duplicate John Smith records. The public sandbox may periodically reset its data; you may need to recreate this patient if using the application across multiple days.
+   **Mac**
+   ```powershell
+   ./john-smith-upload.ps1
+   ```
+
+   If Windows says the downloaded script is blocked, first review the file you downloaded, then run this command for that file and try step 4 again:
+
+   ```powershell
+   Unblock-File -Path "$HOME\Downloads\john-smith-upload.ps1"
+   ```
+
+5. Wait for the output. A successful upload includes `201 Created` responses and a new **Patient ID**. You can close PowerShell afterward.
+
+The script sends a synthetic FHIR transaction to `https://r4.smarthealthit.org`, the R4 server used by the app's patient picker. It creates John Smith, measurements, a confirmed diabetes Condition, and active statin and antihypertensive MedicationStatements. It uses `POST`, so run it only once unless the sandbox resets; another run before a reset can create duplicate John Smith records. The public sandbox may periodically reset its data.
 
 ### Launch the app
 
