@@ -269,7 +269,10 @@
             loadMedicationTherapies(client, patient.id)
           ]);
           return Promise.all([loadObservations(client, patient.id, age, birthSex), statusLoads])
-            .then(function () { initializePreventReview(birthSex); });
+            .then(function () {
+              document.getElementById("loading").hidden = true;
+              initializePreventReview(birthSex);
+            });
         });
       })
       .catch(function (error) {
