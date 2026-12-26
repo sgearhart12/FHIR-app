@@ -20,10 +20,10 @@ The app works with other patients too. John Smith is a prepared synthetic demo r
 
 2. Open PowerShell:
 
-   - **Windows:** Open the **Start** menu, type **PowerShell**, then open **Windows PowerShell**. You do not need to run it as administrator.
+   - **Windows:** Open the **Start** menu, type **PowerShell**, then open **Windows PowerShell**. You do not need to run it as administrator. Type each command below at the prompt and press Enter.
    - **Mac:** Open **Terminal** from Applications > Utilities. Type `pwsh` and press Return. If Terminal says `pwsh` is not found, install PowerShell 7 by following [Microsoft's macOS installation instructions](https://learn.microsoft.com/en-us/powershell/scripting/install/install-powershell-on-macos), then open Terminal and type `pwsh`.
 
-3. In the PowerShell window, go to Downloads:
+3. In the PowerShell window, type the command for your computer and press Enter to go to Downloads:
 
    **Windows**
    ```powershell
@@ -37,7 +37,7 @@ The app works with other patients too. John Smith is a prepared synthetic demo r
 
    If your browser saved the file somewhere else, replace Downloads with the folder where you saved it.
 
-4. Run the script:
+4. Type the command for your computer and press Enter to run the script:
 
    **Windows**
    ```powershell
@@ -49,7 +49,7 @@ The app works with other patients too. John Smith is a prepared synthetic demo r
    ./john-smith-upload.ps1
    ```
 
-   If Windows says the downloaded script is blocked, first review the file you downloaded, then run this command for that file and try step 4 again:
+   If Windows says the file is blocked because it was downloaded, review the file, then run this command and retry step 4. If the message says script execution is disabled, do not change your computer-wide execution policy; ask your IT support person for help.
 
    ```powershell
    Unblock-File -Path "$HOME\Downloads\john-smith-upload.ps1"
