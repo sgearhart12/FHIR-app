@@ -100,7 +100,7 @@
       ];
 
       var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-        + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\\+/g, "-").replace(/\\//g, "_")
+        + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").split("+").join("-").split("/").join("_")
         + "/fhir";
 
       FHIR.oauth2.authorize({
