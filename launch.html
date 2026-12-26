@@ -5,37 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign in | PREVENT Patient Review App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 46rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; color: #17364a; }
+    button { padding: 0.7rem 1rem; border: 0; border-radius: 0.4rem; background: #174b6a; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: 0.65; cursor: wait; }
+    #error { color: #a32626; }
+  </style>
 </head>
 <body>
   <main>
-    <h1>Starting provider sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as a provider, then select a synthetic patient. The sandbox will send you back to this app.</p>
-    <p id="error"></p>
+    <h1>Sign in to PREVENT</h1>
+    <p>Choose a synthetic patient, then continue to provider sign-in in the SMART sandbox.</p>
+    <button id="browse" type="button">Choose patient</button>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p id="error" role="alert" aria-live="polite"></p>
   </main>
   <script>
-    // NEW: Full SMART patient browser
     var pickerOrigin = "https://patient-browser.smarthealthit.org";
+    var browseButton = document.getElementById("browse");
+    var statusNode = document.getElementById("status");
+    var errorNode = document.getElementById("error");
 
-    // NEW: Open patient browser when button is clicked
-    document.getElementById("browse").addEventListener("click", choosePatient);
-
-    // NEW: Patient selection function
+    // The SMART patient browser's R4 config points to the public R4 test data.
+    // Its config defaults to 25 rows; request 50 for this picker session.
     function choosePatient() {
-      var popup = window.open(
-        pickerOrigin + "/index.html?config=r4",
-        "patient-picker",
-        "width=1000,height=700"
-      );
-
-      if (!popup) {
-        document.getElementById("error").textContent =
-          "The browser blocked the patient window. Allow popups and try again.";
-        return;
-      }
-
-      document.getElementById("browse").disabled = true;
-      document.getElementById("status").textContent =
-        "Select a patient, then click submit.";
+      errorNode.textContent = "";
+      statusNode.textContent = "Opening the patient list…";
+      browseButton.disabled = true;
 
       function onMessage(event) {
         if (event.origin !== pickerOrigin || !event.data) {
@@ -47,71 +43,79 @@
             type: "config",
             data: {
               submitStrategy: "manual",
-              outputMode: "id-list"
+              outputMode: "id-list",
+              patientsPerPage: 50
             }
           }, pickerOrigin);
           return;
         }
 
-        if (event.data.type !== "result" &&
-            event.data.type !== "close") {
+        if (event.data.type !== "result" && event.data.type !== "close") {
           return;
         }
 
         window.removeEventListener("message", onMessage);
-        popup.close();
-        document.getElementById("browse").disabled = false;
+        if (popup && !popup.closed) {
+          popup.close();
+        }
 
-        var patientId = String(event.data.data || "")
-          .split(",")[0].trim();
+        var selection = event.data.data;
+        var patientId = Array.isArray(selection)
+          ? String(selection[0] || "").trim()
+          : String(selection || "").split(",")[0].trim();
 
         if (!patientId) {
-          document.getElementById("status").textContent =
-            "No patient selected.";
+          browseButton.disabled = false;
+          statusNode.textContent = "No patient selected.";
           return;
         }
 
-        // NEW: Start authorization with selected patient
+        statusNode.textContent = "Starting SMART provider sign-in…";
         authorize(patientId);
       }
 
+      // Listen before opening the popup so its initial ready message is not missed.
       window.addEventListener("message", onMessage);
+      var popup = window.open(
+        pickerOrigin + "/index.html?config=r4&patientsPerPage=50",
+        "patient-picker",
+        "width=1000,height=700"
+      );
+
+      if (!popup) {
+        window.removeEventListener("message", onMessage);
+        browseButton.disabled = false;
+        statusNode.textContent = "";
+        errorNode.textContent = "The browser blocked the patient window. Allow popups and try again.";
+      }
     }
 
-    // NEW: Wrap existing authorization in a function
     function authorize(patientId) {
-
-      // Provider standalone against the SMART Health IT R4 sandbox.
-      // The sandbox reads the "/sim/..." segment and starts a provider launch
-      // because the launch type is 2.
-
-      // NEW: Patient ID is supplied in the launch options.
+      // Provider standalone with the selected patient encoded in the simulator URL.
       var launchOptions = [
-      2, "", "", "AUTO",
-      0, 0, 0,
-      "", "", "", "", "", "", "",
-      0, 1, ""
-    ];
+        2, patientId, "", "AUTO",
+        0, 0, 0,
+        "", "", "", "", "", "", "",
+        0, 1, ""
+      ];
 
-    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
-      + "/fhir";
+      var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
+        + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\\+/g, "-").replace(/\\//g, "_")
+        + "/fhir";
 
-    // authorize() redirects the browser. Code after it does not run
-    // unless the sandbox cannot be reached.
-    FHIR.oauth2.authorize({
-      // Public client. The sandbox does not require a registered secret.
-      clientId: "my_web_app",
-      // Request the patient context and read access used by the current app.
-      scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/MedicationStatement.read patient/MedicationDispense.read patient/Medication.read",
-      // Must be this app's index.html. fhir-client turns the relative URL
-      // into the full GitHub Pages URL before sending it.
-      redirectUri: "index.html",
-      iss: sandboxIss
-    }).catch(function (error) {
-      document.querySelector("h1").textContent = "Could not start sign-in";
-      document.getElementById("error").textContent = error.message || String(error);
-    });
+      FHIR.oauth2.authorize({
+        clientId: "my_web_app",
+        scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/MedicationStatement.read patient/MedicationDispense.read patient/Medication.read",
+        redirectUri: "index.html",
+        iss: sandboxIss
+      }).catch(function (error) {
+        browseButton.disabled = false;
+        statusNode.textContent = "";
+        errorNode.textContent = "Could not start SMART sign-in: " + (error.message || String(error));
+      });
+    }
+
+    browseButton.addEventListener("click", choosePatient);
   </script>
 </body>
 </html>
