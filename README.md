@@ -1,6 +1,8 @@
 # Risk Score Calculator App
 
-This application is designed to automate patient risk score calculations, eliminating the need for providers to perform manual calculations or enter patient information into external risk calculator portals. In future iterations, the application may support the generation and documentation of standardized clinical codes, including LOINC, SNOMED CT, and ICD-10-CM, to represent risk assessment results within the patient's electronic health record. This functionality could enable population-level risk stratification, longitudinal tracking, and clinical research. Please note that all patient data are synthetic. PREVENT scores are used for illustrative purposes only; this application is not associated with or endorsed by the American Heart Association and was created for educational training purposes only. 
+This application is designed to automate patient risk score calculations, eliminating the need for providers to perform manual calculations or enter patient information into external risk calculator portals. This application uses PREVENT scores as an example. The American Heart Association’s 10-year PREVENT risk scores estimate a patient’s likelihood of developing cardiovascular disease over the next 10 years, including atherosclerotic cardiovascular disease (ASCVD), heart failure, and total cardiovascular disease (CVD). These estimates support clinical decision-making by identifying patients at increased cardiovascular risk, informing preventive treatment strategies, and guiding management of modifiable risk factors. PREVENT scores also facilitate patient counseling and shared decision-making regarding lifestyle modifications and preventive therapies. Risk estimates should be interpreted alongside clinical judgment, patient preferences, and current treatment guidelines rather than used as standalone diagnostic or treatment criteria.
+
+In future iterations, the application may support the generation and automatic documentation of standardized clinical codes, including LOINC, SNOMED CT, and ICD-10-CM, to represent risk assessment results within the patient's electronic health record. This functionality could enable population-level risk stratification, longitudinal tracking, and clinical research. Please note that all patient data are synthetic. PREVENT scores are used for illustrative purposes only; this application is not associated with or endorsed by the American Heart Association and was created for educational training purposes only. 
 
 ## Requirement 1: Working app and clear purpose
 
@@ -12,6 +14,7 @@ The application works with available synthetic patients even if you skip the Joh
 
 ### Optional: add John Smith before the demo
 
+While this application will load for patients listed on the SMART FHIR sandbox, I recommend using patient John Smith to explore full functionality. Instructions for generating John Smith are provided here. 
 1. Download [john-smith-upload.ps1](https://raw.githubusercontent.com/sgearhart12/FHIR-app/main/john-smith-upload.ps1).
 2. Open PowerShell in the folder where you saved it. For the default Downloads folder:
 
@@ -21,14 +24,14 @@ The application works with available synthetic patients even if you skip the Joh
    ```
 
 3. Look for `201 Created` responses and the new Patient ID in the output. The script sends a synthetic FHIR transaction to `https://r4.smarthealthit.org`, the R4 server used by the app's patient picker. It creates John Smith, measurements, a confirmed diabetes Condition, and active statin and antihypertensive MedicationStatements.
-4. Run the script once. It uses `POST`; running it again before the sandbox resets can create duplicate John Smith records. The public sandbox may periodically reset its data.
+4. Run the script once. It uses `POST`; running it again before the sandbox resets can create duplicate John Smith records. The public sandbox may periodically reset its data; you may need to recreate this patient if using the application across multiple days.
 
 ### Launch the app
 
 1. Open [https://sgearhart12.github.io/FHIR-app/](https://sgearhart12.github.io/FHIR-app/).
 2. Select **Sign in**, then click **Choose patient**.
 3. In the patient picker, search for **John Smith**, select him, and submit the selection. The picker displays up to 50 patients per page.
-4. Complete the SMART provider sign-in. The browser returns to the app with the selected patient.
+4. Complete the SMART provider sign-in. You may sign in as any provider. The browser returns to the app with the selected patient.
 5. A successful launch shows the patient's information, available results, and the PREVENT score section. Review the information, check the confirmation box, and calculate the scores. If required information is unavailable, the corresponding score explains what is missing.
 
 If you skip the John Smith setup, choose another available synthetic patient. The patient picker searches the public SMART Health IT R4 FHIR server; the selected Patient ID is passed into the SMART provider launch. If a listed patient cannot be loaded after sign-in, the SMART simulation may not be able to access that patient's record.
@@ -39,7 +42,7 @@ If you skip the John Smith setup, choose another available synthetic patient. Th
 
 | Resource | FHIR elements used | Constraints applied |
 | --- | --- | --- |
-| **Patient** | `id`, `name`, `birthDate`, `gender`, the US Core birth-sex extension, and `address.postalCode` | The authorized Patient is read first. The birth-sex extension is preferred; if it has no usable M/F value, the app displays a recognized `Patient.gender` as a clearly labeled proxy. Only Male/Female can be passed to PREVENT. The home address postal code is preferred, with another address used if no home postal code exists. Age is calculated from `birthDate`; PREVENT supports ages 30–79. |
+| **Patient** | `id`, `name`, `birthDate`, `gender`, the US Core birth-sex extension, and `address.postalCode` | The authorized Patient is read first. The birth-sex extension is preferred; if it has no usable M/F value, the app displays `Patient.gender` as a proxy, flagging for review. Only values of Male/Female will be allowable in PREVENT score calculation. Zip code from home address postal code is preferred, with another address used if no home postal code exists. Age is calculated from `birthDate`; PREVENT supports ages 30–79. |
 | **Observation** | `code.coding`, `status`, `effectiveDateTime` (fallback `issued`), `valueQuantity`, `component`, and `valueCodeableConcept` | Measurement searches are patient-scoped and code-filtered. The newest matching measurement is displayed, with no general measurement lookback. Only final, amended or corrected observations with a usable date and supported numeric units are eligible for PREVENT inputs. Smoking observations have a one-year lookback. |
 | **Condition** | `code.coding`, `verificationStatus.coding`, `abatementDateTime` | Diabetes counts only when a configured SNOMED or ICD-10 code matches, verification is `confirmed`, and `abatementDateTime` is absent. |
 | **MedicationRequest** | `status`, `dispenseRequest.validityPeriod`, `medicationCodeableConcept` or `medicationReference` | Only `completed` requests with a validity period overlapping the past six months count. A start is required; a missing end is treated as ongoing. |
