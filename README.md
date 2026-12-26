@@ -45,6 +45,21 @@ The uploader is a PowerShell `.ps1` text file that works on Windows and Mac. Som
    pwsh -File "$HOME/Downloads/john-smith-upload.ps1"
    ```
 
+If PowerShell says that running scripts is disabled, use the temporary option for this one session:
+
+- **Windows PowerShell:** At the same PowerShell prompt, enter:
+  ```powershell
+  Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+  & "$HOME\Downloads\john-smith-upload.ps1"
+  ```
+  If asked to confirm the temporary policy change, enter `Y`. It applies only to that open PowerShell window and resets when you close it.
+- **Mac:** Run the script with a process-only policy override:
+  ```sh
+  pwsh -ExecutionPolicy Bypass -File "$HOME/Downloads/john-smith-upload.ps1"
+  ```
+
+If a work or school device says the setting is controlled by an administrator, follow that organization’s guidance instead of trying to override it.
+
 On either system, wait for `201 Created` responses and the new Patient ID. If your Downloads folder is stored somewhere else, change the path in the command. The script sends a synthetic FHIR transaction to `https://r4.smarthealthit.org`, the R4 server used by the app's patient picker. It creates John Smith, measurements, a confirmed diabetes Condition, and active statin and antihypertensive MedicationStatements.
 
 The script uses `POST`, so run it once. Running it again before the sandbox resets may create duplicate John Smith records. Public sandbox data may periodically reset.
