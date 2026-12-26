@@ -68,7 +68,7 @@ The script uses `POST`, so run it once. Running it again before the sandbox rese
 
 1. Open [https://sgearhart12.github.io/FHIR-app/](https://sgearhart12.github.io/FHIR-app/).
 2. Select **Sign in**, then click **Choose patient**.
-3. In the patient picker, search for **John Smith**, select him, and submit the selection. The picker displays up to 50 patients per page.
+3. In the patient picker, search for **John Smith**, select him, and click okay. The picker displays up to 50 patients per page.
 4. Complete the SMART provider sign-in. You may sign in as any provider. The browser returns to the app with the selected patient.
 5. A successful launch shows the patient's information, available results, and the PREVENT score section. Review the information, check the confirmation box, and calculate the scores. If required information is unavailable, the corresponding score explains what is missing.
 
