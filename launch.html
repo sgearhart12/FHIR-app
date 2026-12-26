@@ -13,10 +13,80 @@
     <p id="error"></p>
   </main>
   <script>
-    // Provider standalone against the SMART Health IT R4 sandbox.
-    // The sandbox reads the "/sim/..." segment and starts a provider launch
-    // because the launch type is 2. No patient is pinned in this URL.
-    var launchOptions = [
+    // NEW: Full SMART patient browser
+    var pickerOrigin = "https://patient-browser.smarthealthit.org";
+
+    // NEW: Open patient browser when button is clicked
+    document.getElementById("browse").addEventListener("click", choosePatient);
+
+    // NEW: Patient selection function
+    function choosePatient() {
+      var popup = window.open(
+        pickerOrigin + "/index.html?config=r4",
+        "patient-picker",
+        "width=1000,height=700"
+      );
+
+      if (!popup) {
+        document.getElementById("error").textContent =
+          "The browser blocked the patient window. Allow popups and try again.";
+        return;
+      }
+
+      document.getElementById("browse").disabled = true;
+      document.getElementById("status").textContent =
+        "Select a patient, then click submit.";
+
+      function onMessage(event) {
+        if (event.origin !== pickerOrigin || !event.data) {
+          return;
+        }
+
+        if (event.data.type === "ready") {
+          popup.postMessage({
+            type: "config",
+            data: {
+              submitStrategy: "manual",
+              outputMode: "id-list"
+            }
+          }, pickerOrigin);
+          return;
+        }
+
+        if (event.data.type !== "result" &&
+            event.data.type !== "close") {
+          return;
+        }
+
+        window.removeEventListener("message", onMessage);
+        popup.close();
+        document.getElementById("browse").disabled = false;
+
+        var patientId = String(event.data.data || "")
+          .split(",")[0].trim();
+
+        if (!patientId) {
+          document.getElementById("status").textContent =
+            "No patient selected.";
+          return;
+        }
+
+        // NEW: Start authorization with selected patient
+        authorize(patientId);
+      }
+
+      window.addEventListener("message", onMessage);
+    }
+
+    // NEW: Wrap existing authorization in a function
+    function authorize(patientId) {
+
+      // Provider standalone against the SMART Health IT R4 sandbox.
+      // The sandbox reads the "/sim/..." segment and starts a provider launch
+      // because the launch type is 2.
+
+      // NEW: Patient ID is supplied in the launch options.
+      var launchOptions = [
       2, "", "", "AUTO",
       0, 0, 0,
       "", "", "", "", "", "", "",
