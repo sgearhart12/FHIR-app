@@ -32,16 +32,16 @@
     <form id="launch-form">
       <label for="fhir-base-url">FHIR server base URL</label>
       <input id="fhir-base-url" name="fhir-base-url" type="url" inputmode="url" autocomplete="url" required>
-      <p class="help">The prefilled URL configures the SMART Health IT R4 sandbox for the synthetic patient data used to demo this app: Provider Standalone Launch with John Smith (Patient/5216771) selected. The provider signs in, and the app opens with John's record. To use a different SMART Launcher setup, choose the launch type and patient there, then paste its “Server's FHIR Base URL” here.</p>
+      <p class="help">The prefilled URL configures Provider Standalone Launch on the SMART Health IT R4 sandbox without pinning a patient ID, so the sandbox can show its patient picker. After signing in, choose an available synthetic patient; the picker shows 10 patients per page with navigation to more. Sandbox data can reset, so the available patients may change. To use a different SMART Launcher setup, choose the launch type and patient there, then paste its “Server's FHIR Base URL” here.</p>
       <button id="connect" type="submit">Continue to SMART sign-in</button>
     </form>
     <p id="error" role="alert" aria-live="polite"></p>
   </main>
   <script>
-    // Provider standalone by default, with John Smith selected for the SMART sandbox demo.
-    // The provider signs in; launch/patient supplies Patient/5216771 as context.
+    // Provider standalone by default, with no patient ID pinned to the sandbox URL.
+    // launch/patient asks the sandbox to show its patient picker after provider sign-in.
     var launchOptions = [
-      2, "5216771", "", "AUTO",
+      2, "", "", "AUTO",
       0, 0, 0,
       "", "", "", "", "", "", "",
       0, 1, ""
