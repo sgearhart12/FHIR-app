@@ -318,8 +318,6 @@
       var addresses = Array.isArray(patient.address) ? patient.address : [];
       var address = addresses.filter(function (item) {
         return item && item.use === "home" && item.postalCode;
-      })[0] || addresses.filter(function (item) {
-        return item && item.postalCode;
       })[0];
       return address && address.postalCode ? address.postalCode : "Not recorded";
     }
