@@ -10,11 +10,11 @@ This is a clinician-facing demonstration app for reviewing a patient's FHIR data
 
 1. Open the app: [https://sgearhart12.github.io/FHIR-app/](https://sgearhart12.github.io/FHIR-app/).
 2. Select **Sign in**. This opens the app's sign-in page.
-3. Leave the prefilled FHIR server base URL as-is for the demo. It configures the SMART Health IT FHIR R4 sandbox for **Provider Standalone Launch** and sets John Smith, `Patient/5216771`, as the patient context. The client ID and read scopes are already configured in the app; you do not need to enter a client ID, client secret, password, or token in the app.
-4. Select **Continue to SMART sign-in**. In the sandbox, select a practitioner if prompted and approve the requested access.
-5. After authorization, the browser returns to the app. A successful launch shows John Smith's patient information, available recent results, and the PREVENT score section. If required clinical data are missing, the relevant result or score is labeled as unavailable.
+3. Leave the prefilled FHIR server base URL as-is. It configures the SMART Health IT FHIR R4 sandbox for **Provider Standalone Launch** and does not pin a patient ID. The client ID and read scopes are already configured; you do not need to enter a client ID, client secret, password, or token in the app.
+4. Select **Continue to SMART sign-in**. Sign in as a provider, select an available synthetic patient when the sandbox presents its patient picker, and approve the requested access.
+5. After authorization, the browser returns to the app. A successful launch shows the selected patient's information, available recent results, and the PREVENT score section. If required clinical data are missing, the relevant result or score is labeled as unavailable.
 
-For another test setup, choose **Provider Standalone Launch** and FHIR R4 in the SMART Launcher, then paste the launcher's **Server's FHIR Base URL** into the sign-in page.
+The SMART Launcher's patient picker shows 10 patients per page and provides navigation to more. The app cannot change that page size; the available patients come from the sandbox and may change when its synthetic data reset. For another setup, choose **Provider Standalone Launch** and FHIR R4 in the SMART Launcher, then paste the launcher's **Server's FHIR Base URL** into the sign-in page.
 
 ## Requirement 2: FHIR data retrieval and use
 
@@ -166,7 +166,7 @@ The browser app uses the SMART JavaScript client library **`fhirclient@3.0.1`**,
 | --- | --- | --- |
 | FHIR version/server | SMART Health IT R4 sandbox by default; the sign-in page also accepts a FHIR base URL copied from SMART Launcher | Identifies the FHIR server. SMART discovery reads that server's authorization configuration. |
 | Client ID | `my_web_app` | Identifies this app to the SMART server. It is public and is not a password or access token. |
-| Launch type | Default launch options are provider standalone; a SMART Launcher-generated URL can represent another supported launch setup | Determines how the server establishes the user and patient context. |
+| Launch type | Default launch options are provider standalone with no fixed patient ID; `launch/patient` opens the sandbox patient picker. A SMART Launcher-generated URL can override this setup. | Determines how the server establishes the user and patient context. |
 | Redirect URI | `index.html` | Receives the browser after SMART authorization. It must be allowed by the server's client configuration. |
 | Scopes | `launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/MedicationStatement.read patient/MedicationDispense.read patient/Medication.read` | Requests patient context, identity claims and read access to the listed patient resources. No write scopes are requested. |
 
