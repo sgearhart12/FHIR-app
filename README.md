@@ -2,16 +2,23 @@
 
 This application is designed to automate patient risk score calculations, eliminating the need for providers to perform manual calculations or enter patient information into external risk calculator portals. In future iterations, the application may support the generation and documentation of standardized clinical codes, including LOINC, SNOMED CT, and ICD-10-CM, to represent risk assessment results within the patient's electronic health record. This functionality could enable population-level risk stratification, longitudinal tracking, and clinical research. Please note that all patient data are synthetic. PREVENT scores are used for illustrative purposes only; this application is not associated with or endorsed by the American Heart Association and was created for educational training purposes only. 
 
-## Purpose and intended users
+## Requirement 1: Working app and clear purpose
 
 This is a clinician-facing demonstration app for reviewing a patient's FHIR data and calculating PREVENT 10-year cardiovascular risk estimates. It addresses the time and transcription errors involved in manually collecting values and entering them into a separate calculator. A clinician can sign in through SMART, review the patient's identity and available measurements and history, confirm the review, and calculate the estimates. Compared with a basic SMART launch starter, this app adds a patient-specific results dashboard, FHIR-based input retrieval, BMI and display-only cholesterol fallbacks, the PREVENT calculations, and a QR link to general patient guidance.
 
-## Launch Instructions
-Repository: https://github.com/sgearhart12/FHIR-app
-Launch: https://sgearhart12.github.io/FHIR-app/
-To launch the application, open https://sgearhart12.github.io/FHIR-app/ and select **Sign in**. The sign-in page defaults to a Provider Standalone Launch on the SMART Health IT R4 sandbox, with John Smith (Patient/5216771) automatically entered as the patient context. Continue to SMART sign-in, select a practitioner if prompted, and approve the requested permissions. Do not edit the test patient provided since this application requires specific synthetic data to function.
+## Launch instructions
 
-## FHIR resources and elements
+1. Open the app: [https://sgearhart12.github.io/FHIR-app/](https://sgearhart12.github.io/FHIR-app/).
+2. Select **Sign in**. This opens the app's sign-in page.
+3. Leave the prefilled FHIR server base URL as-is for the demo. It configures the SMART Health IT FHIR R4 sandbox for **Provider Standalone Launch** and sets John Smith, `Patient/5216771`, as the patient context. The client ID and read scopes are already configured in the app; you do not need to enter a client ID, client secret, password, or token in the app.
+4. Select **Continue to SMART sign-in**. In the sandbox, select a practitioner if prompted and approve the requested access.
+5. After authorization, the browser returns to the app. A successful launch shows John Smith's patient information, available recent results, and the PREVENT score section. If required clinical data are missing, the relevant result or score is labeled as unavailable.
+
+For another test setup, choose **Provider Standalone Launch** and FHIR R4 in the SMART Launcher, then paste the launcher's **Server's FHIR Base URL** into the sign-in page.
+
+## Requirement 2: FHIR data retrieval and use
+
+### FHIR resources and elements
 
 | Resource | FHIR elements used | Constraints applied |
 | --- | --- | --- |
@@ -38,7 +45,7 @@ The main patient-scoped Observation search requests these LOINC codes:
 
 A separate smoking search uses LOINC `63611-8`, restricted to dates within the last year. The app recognizes response `LA33-6` as Yes for current cigarette use. No coded response is shown as “Not recorded”; other returned coded responses are shown as No. For PREVENT, the latest final, amended or corrected observation in that period must resolve to yes/no from `LA33-6`/`LA32-8` coding or a Boolean `valueBoolean`.
 
-## How the data are used
+### How the data are used
 
 The examples below use `{FHIR-base}` for the FHIR server base URL and `{patient-id}` for the patient returned by SMART authorization. The FHIR client follows paginated Bundles for searches. The app reads only the resources it requests for that patient; it does not display the full patient chart.
 
@@ -151,15 +158,7 @@ The code lists below are RxNorm identifiers checked against `http://www.nlm.nih.
 
 </details>
 
-### Missing data, partial records and score limits
-
-- Individual missing values show “Not recorded”; a failed supporting search can show “Not available.”
-- A “No” result means no matching code was found in the records and time window the app searched.
-- Present parts of the record remain visible when other values are missing. The app does not fill gaps with guesses, except for the documented BMI calculation and display-only total-cholesterol sum.
-- The provider sees an unavailable message for an estimate when its required input is missing or outside the supported range. Required inputs include male/female model sex, age 30–79, systolic blood pressure 90–200 mmHg, eGFR 15–140 mL/min/1.73 m², and diabetes, smoking and antihypertensive yes/no values. CVD and ASCVD additionally require measured total cholesterol 130–320 mg/dL, HDL 20–100 mg/dL and below total cholesterol, plus a classifiable statin yes/no value. Heart failure requires BMI 18.5–39.9 kg/m². The app calculates 10-year base-model estimates only.
-- The patient-guidance QR code is still offered after calculation is attempted, including when a score is unavailable. It contains the guidance page URL only, not the patient record or score.
-
-## SMART workflow and settings
+## Requirement 3: SMART workflow and settings
 
 The browser app uses the SMART JavaScript client library **`fhirclient@3.0.1`**, loaded from jsDelivr in `launch.html`. It is a public browser client; the app has no client secret.
 
@@ -208,7 +207,17 @@ FHIR.oauth2.ready()
 
 `authorize()` starts SMART authorization with the entered FHIR server URL and requested settings. After the server redirects to `index.html`, `ready()` restores the authorized client session; the client library handles the code/token exchange and attaches the token to subsequent FHIR requests.
 
-## Responsible development
+## Requirement 4: Accurate and understandable information
+
+### Missing data, partial records and score limits
+
+- Individual missing values show “Not recorded”; a failed supporting search can show “Not available.”
+- A “No” result means no matching code was found in the records and time window the app searched.
+- Present parts of the record remain visible when other values are missing. The app does not fill gaps with guesses, except for the documented BMI calculation and display-only total-cholesterol sum.
+- The provider sees an unavailable message for an estimate when its required input is missing or outside the supported range. Required inputs include male/female model sex, age 30–79, systolic blood pressure 90–200 mmHg, eGFR 15–140 mL/min/1.73 m², and diabetes, smoking and antihypertensive yes/no values. CVD and ASCVD additionally require measured total cholesterol 130–320 mg/dL, HDL 20–100 mg/dL and below total cholesterol, plus a classifiable statin yes/no value. Heart failure requires BMI 18.5–39.9 kg/m². The app calculates 10-year base-model estimates only.
+- The patient-guidance QR code is still offered after calculation is attempted, including when a score is unavailable. It contains the guidance page URL only, not the patient record or score.
+
+## Requirement 5: Responsible development
 
 This application should not be used in place of clinical decision-making.
 
