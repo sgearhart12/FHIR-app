@@ -6,17 +6,17 @@ In future iterations, the application may support the generation and automatic d
 
 ## Requirement 1: Working app and clear purpose
 
-This is a clinician-facing demonstration app for reviewing a patient's FHIR data and calculating PREVENT 10-year cardiovascular risk estimates. It addresses the time and transcription errors involved in manually collecting values and entering them into a separate calculator. A clinician can sign in through SMART, review the patient's identity and available measurements and history, confirm the review, and calculate the estimates. Compared with a basic SMART launch starter, this app adds a patient-specific results dashboard, FHIR-based input retrieval, BMI and display-only cholesterol fallbacks, the PREVENT calculations, and a QR link to general patient guidance.
+This is a clinician-facing demonstration app for reviewing a patient's FHIR data and calculating PREVENT 10-year cardiovascular risk estimates. It addresses the time and transcription errors involved in manually collecting values and entering them into a separate calculator. A clinician can sign in through SMART, review the patient's identity and available measurements and history, confirm the review, and calculate the estimates. 
 
 ## Launch instructions
 
-The application works with available synthetic patients even if you skip the John Smith setup. John is a prepared demo patient with the measurements and history needed to exercise every PREVENT input.
+The application works with available synthetic patients even if you skip the John Smith setup. John is a prepared demo patient with the measurements and history needed to exercise every PREVENT input. John Smith is not a real patient and contains only demonstration data.
 
 ### Optional: add John Smith before the demo
 
 The app also works with other available patients. John Smith is a prepared synthetic demo record with values for the PREVENT calculator.
 
-The uploader is a PowerShell `.ps1` text file that works on Windows and Mac. Some browsers show its text when clicked instead of downloading it. Use the commands below to save it directly to Downloads and run it.
+The uploader is a PowerShell `.ps1` text file that works on Windows and Mac. Use the commands below to save it directly to Downloads and run it, or see the .ps file available in this GitHub repository.
 
 **Windows**
 
@@ -57,10 +57,7 @@ If PowerShell says that running scripts is disabled, use the temporary option fo
   ```sh
   pwsh -ExecutionPolicy Bypass -File "$HOME/Downloads/john-smith-upload.ps1"
   ```
-
-If a work or school device says the setting is controlled by an administrator, follow that organization’s guidance instead of trying to override it.
-
-On either system, wait for `201 Created` responses and the new Patient ID. If your Downloads folder is stored somewhere else, change the path in the command. The script sends a synthetic FHIR transaction to `https://r4.smarthealthit.org`, the R4 server used by the app's patient picker. It creates John Smith, measurements, a confirmed diabetes Condition, and active statin and antihypertensive MedicationStatements.
+On either system, wait for `201 Created` responses and the new Patient ID. The script sends a synthetic FHIR transaction to `https://r4.smarthealthit.org`, the R4 server used by the app's patient picker. 
 
 The script uses `POST`, so run it once. Running it again before the sandbox resets may create duplicate John Smith records. Public sandbox data may periodically reset.
 
@@ -68,7 +65,7 @@ The script uses `POST`, so run it once. Running it again before the sandbox rese
 
 1. Open [https://sgearhart12.github.io/FHIR-app/](https://sgearhart12.github.io/FHIR-app/).
 2. Select **Sign in**, then click **Choose patient**.
-3. In the patient picker, search for **John Smith**, select him, and click okay. The picker displays up to 50 patients per page.
+3. In the patient picker, search for **John Smith**, select, and click okay. The picker displays up to 50 patients per page.
 4. Complete the SMART provider sign-in. You may sign in as any provider. The browser returns to the app with the selected patient.
 5. A successful launch shows the patient's information, available results, and the PREVENT score section. Review the information, check the confirmation box, and calculate the scores. If required information is unavailable, the corresponding score explains what is missing.
 
@@ -143,11 +140,11 @@ The patient picker uses the public R4 test server to find the selected ID. SMART
 
 ### Missing data, partial records and score limits
 
-- Individual missing values show “Not recorded”; a failed supporting search can show “Not available.” A “No” result means no matching code was found in the records and search window the app checked; it is not proof that the condition or medication is absent from the patient's life.
-- The app keeps returned information visible when another field is missing. It uses these specific fallbacks: if the US Core birth-sex extension does not contain a usable M/F value, a recognized `Patient.gender` is shown as a labeled proxy; BMI can be calculated from height and weight; and total cholesterol can be displayed as HDL + LDL when their dates and units match. The HDL + LDL sum is display-only: PREVENT requires a measured total-cholesterol Observation coded `2093-3`.
-- The app selects the newest matching coded result for display. There is no general lookback limit for measurements; the current-cigarette Observation is limited to the past year. PREVENT uses dated Observations with status `final`, `amended`, or `corrected`.
-- PREVENT estimates are unavailable when required inputs are missing or outside the model's supported ranges. All outcomes need male/female model sex, age 30–79, systolic blood pressure 90–200 mmHg, eGFR 15–140 mL/min/1.73 m², and yes/no inputs for diabetes, smoking, and antihypertensive use. CVD and ASCVD also need measured total cholesterol 130–320 mg/dL, HDL 20–100 mg/dL and below total cholesterol, and a classifiable statin yes/no input. Heart failure also needs BMI 18.5–39.9 kg/m². The app calculates 10-year base-model estimates only.
-- A gender proxy of `other` or `unknown` may be displayed, but is not accepted as a PREVENT model sex. The app does not infer missing clinical values.
+- Individual missing values show “Not recorded.” 
+- The app selects the most recent matching coded result for display. There is no general lookback limit for most measurements, however, the current-cigarette Observation is limited to the past year.
+- PREVENT uses dated Observations with status `final`, `amended`, or `corrected`.
+- PREVENT estimates are unavailable when required inputs are missing or outside the model's supported ranges. PREVENT requires sex, age 30–79, systolic blood pressure 90–200 mmHg, eGFR 15–140 mL/min/1.73 m², and yes/no inputs for diabetes, smoking, and antihypertensive use. PREVENT CVD and PREVENT ASCVD also require measured cholesterol in mg/dL and a classifiable statin yes/no input. PREVENT Heart failure also requires BMI 18.5–39.9 kg/m². The app calculates 10-year base-model estimates only.
+- The app does not infer missing clinical values.
 - After calculation is attempted, the patient-guidance QR code is offered even if one or more scores are unavailable. It encodes only the general guidance page URL; it does not include the patient record or score.
 
 ## Requirement 5: Responsible development
@@ -156,7 +153,7 @@ This application is an educational demonstration and should not replace clinical
 
 ### Synthetic data and access
 
-The patient picker searches the public SMART Health IT R4 FHIR server at `https://r4.smarthealthit.org`; SMART authorization and the app's FHIR requests then use the SMART Launcher simulation URL generated for the selected patient. The optional `john-smith-upload.ps1` script sends a synthetic John Smith Patient, Observations, Condition, and MedicationStatements to the public R4 server so he can appear in the picker. The app can also be used with other available synthetic patients without running the script. Public sandbox data can be shared with other developers and may be reset. The upload script uses POST, so running it again before a reset may create duplicate records.
+The patient picker searches the public SMART Health IT R4 FHIR server at `https://r4.smarthealthit.org`; SMART authorization and the app's FHIR requests then use the SMART Launcher simulation URL generated for the selected patient. The optional `john-smith-upload.ps1` script sends synthetic John Smith Patient, Observations, Condition, and MedicationStatements to the public R4 server so he can appear in the picker. The app can also be used with other available synthetic patients without running the script. Public sandbox data can be shared with other developers and may be reset.
 
 ### Secret protection and limitations
 
